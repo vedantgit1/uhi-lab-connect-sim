@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // Force the engine to throw so the route's 500 path runs.
-vi.mock("../src/lib/uhi/gateway", () => ({
+vi.mock("../src/lib/uhi/dispatch", () => ({
   dispatch: () => {
     throw new Error("secret internal detail at /srv/app/gateway.ts:42");
   },

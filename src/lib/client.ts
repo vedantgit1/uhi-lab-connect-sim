@@ -15,7 +15,7 @@ export class UhiError extends Error {
 }
 
 async function local<T>(action: string, body: object): Promise<T> {
-  const { dispatch } = await import("./uhi/gateway");
+  const { dispatch } = await import("./uhi/dispatch");
   return dispatch(action, body as Record<string, unknown>) as T;
 }
 

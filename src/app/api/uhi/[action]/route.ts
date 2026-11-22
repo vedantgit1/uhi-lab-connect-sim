@@ -5,7 +5,7 @@
 // object -> 400; zod validation -> 400 with issues (paths and messages only, never
 // input values); anything else -> 500 with a request id. No stack text is returned.
 // Relative imports (not "@/") so vitest can import this handler without a path alias.
-import { dispatch } from "../../../../lib/uhi/gateway";
+import { dispatch } from "../../../../lib/uhi/dispatch";
 import { idSource } from "../../../../lib/uhi/rng";
 import { isDispatchAction, parseBody, UhiValidationError, type SchemaIssue } from "../../../../lib/uhi/schemas";
 

@@ -6,7 +6,6 @@ import { computeFlags, logViolations } from "../src/lib/uhi/flags";
 import {
   confirm,
   denyConsent,
-  dispatch,
   grantConsent,
   init,
   linkReport,
@@ -18,6 +17,7 @@ import {
   select,
   status,
 } from "../src/lib/uhi/gateway";
+import { dispatch } from "../src/lib/uhi/dispatch";
 import { canTransition, TRANSITIONS } from "../src/lib/uhi/machine";
 import { hashString, idSource, mulberry32 } from "../src/lib/uhi/rng";
 import { ContextSchema, UhiUnknownActionError, UhiValidationError } from "../src/lib/uhi/schemas";

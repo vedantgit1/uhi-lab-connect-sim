@@ -5,11 +5,9 @@
 //
 // Every id (log/audit ids, message_id, transaction_id, order and quote ids) comes
 // from a PRNG seeded with the request (see rng.ts), so a run can be replayed exactly.
-import { computeFlags } from "./flags";
 import { canTransition, checkQuote, TRANSITIONS } from "./machine";
 import { checkRegistry } from "./registry";
 import { idSource, type IdSource } from "./rng";
-import { isDispatchAction, parseBody, UhiUnknownActionError, UhiValidationError, type DispatchAction, type ParsedBody } from "./schemas";
 import { DISTRICTS, DOCTOR, LABS, TESTS, labById, pincodeInfo } from "./seed";
 import { trustScore } from "./trust";
 import type {
@@ -774,36 +772,4 @@ export function runScenario(id: ScenarioId, nowIso: string): ScenarioResult {
 
 // ---------------- dispatcher shared by the API route and the offline fallback ----------------
 
-function parsed<A extends DispatchAction>(action: A, body: unknown): ParsedBody<A> {
-  const r = parseBody(action, body);
-  if (!r.ok) throw new UhiValidationError(r.issues);
-  return r.data;
-}
-
-/**
- * Validates `body` against the action's zod schema, then runs the engine.
- * Throws UhiUnknownActionError or UhiValidationError (no input values in either).
- */
-export function dispatch(action: string, body: Record<string, unknown>): unknown {
-  if (!isDispatchAction(action)) throw new UhiUnknownActionError();
-  switch (action) {
-    case "search":
-      return search(parsed("search", body));
-    case "select":
-      return select(parsed("select", body));
-    case "init":
-      return init(parsed("init", body));
-    case "confirm":
-      return confirm(parsed("confirm", body));
-    case "status":
-      return status(parsed("status", body));
-    case "scenario": {
-      const b = parsed("scenario", body);
-      return runScenario(b.id, b.now);
-    }
-    case "flags":
-      return computeFlags(new Date(parsed("flags", body).now));
-    case "link":
-      return linkReport(parsed("link", body));
-  }
-}
+// dispatch() lives in ./dispatch.ts so browser code that imports this engine never loads zod.
