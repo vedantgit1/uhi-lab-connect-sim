@@ -106,12 +106,12 @@ export default function Admin() {
         <h2 id="labs-h" className="h2">
           Labs and registry status
         </h2>
-        <table className="mt-2 w-full min-w-[520px] text-left text-sm">
+        <table className="mt-2 w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-300">
               <th className="py-1">Lab</th>
-              <th>Type</th>
-              <th>District</th>
+              <th className="hidden sm:table-cell">Type</th>
+              <th className="hidden sm:table-cell">District</th>
               <th>Registry</th>
               <th>Trust</th>
             </tr>
@@ -123,8 +123,8 @@ export default function Admin() {
               return (
                 <tr key={l.id} className="border-b border-slate-200">
                   <td className="py-1.5 font-semibold">{l.name}</td>
-                  <td>{l.kind}</td>
-                  <td>{DISTRICTS[l.districtId].name.split(" ")[0]}</td>
+                  <td className="hidden sm:table-cell">{l.kind}</td>
+                  <td className="hidden sm:table-cell">{DISTRICTS[l.districtId].name.split(" ")[0]}</td>
                   <td>
                     <span className={ok ? "chip-ok" : "chip-bad"}>{ok ? "live" : l.hfr.status}</span>
                   </td>

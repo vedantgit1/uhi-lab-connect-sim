@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import Ussd from "@/components/Ussd";
+import dynamic from "next/dynamic";
 import { uhi } from "@/lib/client";
 import { DICTS } from "@/lib/i18n";
 import { addAudit, addLog, patchSeeker, setState, updateBooking, useApp } from "@/lib/store";
-import { denyConsent, grantConsent, requestAccess, revokeConsent, type SearchRes } from "@/lib/uhi/gateway";
+import type { SearchRes } from "@/lib/uhi/gateway";
+
+const Ussd = dynamic(() => import("@/components/Ussd"), { ssr: false, loading: () => <p className="muted">Loading…</p> });
+const engine = () => import("@/lib/uhi/gateway");
 import { DEMO_USER, PINCODES, TESTS, TEST_CODES } from "@/lib/uhi/seed";
 import type { Booking, LogEntry, Offer, OrderStatus, Quote, TestCode } from "@/lib/uhi/types";
 
@@ -268,15 +271,15 @@ export default function Seeker() {
                 t={t}
                 booking={booking}
                 assisted={app.assisted}
-                onAllow={(days) => {
-                  const g = grantConsent({ booking, durationDays: days, now: nowIso(), assistedBy: app.assisted?.workerId });
+                onAllow={async (days) => {
+                  const g = (await engine()).grantConsent({ booking, durationDays: days, now: nowIso(), assistedBy: app.assisted?.workerId });
                   setState((s) => ({ ...s, consents: [...s.consents, g.consent], records: [...s.records, g.record] }));
                   addAudit(g.audit);
                   addLog(g.log);
                   go("record");
                 }}
-                onDeny={() => {
-                  addAudit([denyConsent({ booking, now: nowIso() })]);
+                onDeny={async () => {
+                  addAudit([(await engine()).denyConsent({ booking, now: nowIso() })]);
                   go("record");
                 }}
               />
@@ -657,8 +660,8 @@ function ConsentStep({
   t: T;
   booking: Booking;
   assisted: { workerId: string; patientName: string } | null;
-  onAllow: (days: number) => void;
-  onDeny: () => void;
+  onAllow: (days: number) => void | Promise<void>;
+  onDeny: () => void | Promise<void>;
 }) {
   const [days, setDays] = useState(30);
   return (
@@ -774,8 +777,8 @@ function RecordStep({ t, onNew }: { t: T; onNew: () => void }) {
                   <button
                     type="button"
                     className="btn-danger ml-auto"
-                    onClick={() => {
-                      const r = revokeConsent(c, nowIso());
+                    onClick={async () => {
+                      const r = (await engine()).revokeConsent(c, nowIso());
                       setState((s) => ({ ...s, consents: s.consents.map((x) => (x.id === c.id ? r.consent : x)) }));
                       addAudit([r.audit]);
                     }}
@@ -790,8 +793,8 @@ function RecordStep({ t, onNew }: { t: T; onNew: () => void }) {
         <button
           type="button"
           className="btn-secondary mt-2"
-          onClick={() => {
-            const r = requestAccess({ requesterId: "lab-carelink", requesterName: "CareLink Diagnostics", dataType: "DiagnosticReport", consents: app.consents, now: nowIso() });
+          onClick={async () => {
+            const r = (await engine()).requestAccess({ requesterId: "lab-carelink", requesterName: "CareLink Diagnostics", dataType: "DiagnosticReport", consents: app.consents, now: nowIso() });
             addAudit([r.audit]);
             addLog([r.log]);
           }}

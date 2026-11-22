@@ -194,10 +194,14 @@ export default function Tour() {
   const logged = useRef(new Set<number>());
 
   useEffect(() => {
-    setRun(buildRun());
-    if (new URLSearchParams(window.location.search).get("speed") === "fast") setStepMs(500);
-    // Start each tour with a clean set of tour messages on the gateway log.
-    setState((s) => ({ ...s, log: s.log.filter((e) => e.tag !== TAG) }));
+    // Build the run after mount (it uses the clock and random IDs, so it must not render on the server).
+    const id = window.setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("speed") === "fast") setStepMs(500);
+      // Start each tour with a clean set of tour messages on the gateway log.
+      setState((s) => ({ ...s, log: s.log.filter((e) => e.tag !== TAG) }));
+      setRun(buildRun());
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const reveal = useCallback(
