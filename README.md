@@ -70,7 +70,7 @@ Every message uses the spec's context fields (`domain` `nic2004:85110` as in the
 
 ## Service record score (our proposal)
 
-`score = 100 × (0.30·accreditation + 0.30·on-time + 0.25·price adherence + 0.15·(1 − min(complaints per 100 / 5, 1)))`, where accreditation is 1.0 for NABL and 0.6 for registry-verified only.
+`score = 100 × (0.40·on-time + 0.35·price adherence + 0.25·(1 − min(complaints per 100 / 5, 1)))`. NABL accreditation is shown as a separate badge and is not in the score, so free public labs (mostly not NABL-accredited) are not ranked down for lacking it.
 
 - Labs with fewer than 30 completed bookings are blended toward network averages and marked "provisional".
 - In the gaming test, fake 5-star reviews move a lab from #6 to #3 under a naive rating-heavy formula. Under the guarded formula the lab does not move, because only reviews tied to a completed UHI `transaction_id` count, and those carry at most 10% weight.
