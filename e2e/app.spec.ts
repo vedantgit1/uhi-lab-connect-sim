@@ -25,6 +25,8 @@ test("every screen shows the Simulation badge and has no console errors", async 
 test("tour plays to the end", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/tour?speed=fast");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByTestId("tour-caption").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("tour-done")).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
 });

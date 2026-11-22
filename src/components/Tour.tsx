@@ -192,6 +192,16 @@ export default function Tour() {
   const [done, setDone] = useState(false);
   const [stepMs, setStepMs] = useState(6000);
   const logged = useRef(new Set<number>());
+  const boxRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     // Build the run after mount (it uses the clock and random IDs, so it must not render on the server).
@@ -219,7 +229,7 @@ export default function Tour() {
   }, [i, reveal]);
 
   useEffect(() => {
-    if (!run || !playing || done) return;
+    if (!run || !playing || done || !inView) return;
     const id = window.setTimeout(() => {
       if (i >= STEPS.length - 1) {
         setDone(true);
@@ -227,7 +237,7 @@ export default function Tour() {
       } else setI(i + 1);
     }, stepMs);
     return () => window.clearTimeout(id);
-  }, [i, playing, done, stepMs, run]);
+  }, [i, playing, done, stepMs, run, inView]);
 
   const step = STEPS[i];
   const restart = () => {
@@ -241,16 +251,19 @@ export default function Tour() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="h1">Guided tour: one lab booking over UHI</h1>
-        <p className="muted">About 60 seconds. No login. Every step links to the screen that does it for real.</p>
+        <p className="eyebrow">See it end to end</p>
+        <h2 id="tour" className="font-display mt-2 scroll-mt-28 text-3xl font-semibold text-slate-950 sm:text-4xl">
+          Guided tour: one lab booking over UHI
+        </h2>
+        <p className="muted mt-1">About 60 seconds. No login. It starts when you scroll here, and every step links to the screen that does it for real.</p>
       </div>
 
-      <section className="card space-y-3" aria-roledescription="slideshow" aria-label="Tour">
+      <section ref={boxRef} className="card space-y-3" aria-roledescription="slideshow" aria-label="Tour">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">
             Step {i + 1} of {STEPS.length}: {step.title}
           </span>
-          <span className="text-slate-700">{playing ? "Playing" : done ? "Finished" : "Paused"}</span>
+          <span className="text-slate-700">{done ? "Finished" : !playing ? "Paused" : inView ? "Playing" : "Starts when visible"}</span>
         </div>
         <div className="h-2 w-full rounded bg-slate-200" aria-hidden="true">
           <div className="h-2 rounded bg-teal-700 transition-[width] duration-500" style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} />

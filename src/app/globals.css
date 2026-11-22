@@ -17,6 +17,7 @@ html.large-text {
 }
 
 body {
+  overflow-x: clip;
   background: #f8fafc;
   color: #0f172a;
   font-family: var(--font-sans);
@@ -84,4 +85,177 @@ body {
 }
 a.link {
   @apply font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950;
+}
+
+/* ---------- homepage ---------- */
+.font-display {
+  font-family: var(--font-display), ui-serif, Georgia, serif;
+}
+.hero {
+  background:
+    radial-gradient(60rem 30rem at 85% 20%, rgba(245, 184, 61, 0.18), transparent 60%),
+    radial-gradient(50rem 30rem at 0% 100%, rgba(45, 212, 191, 0.16), transparent 60%),
+    linear-gradient(160deg, #042f2e 0%, #06201d 55%, #031614 100%);
+}
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+}
+.reveal {
+  opacity: 0;
+  animation: reveal 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal-up {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
+.cta-primary {
+  @apply inline-flex min-h-12 items-center gap-2 rounded-full bg-amber-300 px-6 py-3 font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:-translate-y-0.5 hover:bg-amber-200;
+}
+.cta-ghost {
+  @apply inline-flex min-h-12 items-center gap-2 rounded-full border border-white/40 px-6 py-3 font-bold text-white transition hover:border-white hover:bg-white/10;
+}
+.eyebrow {
+  @apply font-mono text-xs font-semibold uppercase tracking-[0.2em] text-teal-800;
+}
+.eyebrow-dark {
+  @apply text-amber-300;
+}
+.stat-card {
+  @apply border-t-4 border-amber-400 bg-white p-5 shadow-sm;
+}
+.step-card {
+  @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md;
+}
+.guard-band {
+  background:
+    radial-gradient(40rem 20rem at 100% 0%, rgba(245, 184, 61, 0.15), transparent 60%),
+    linear-gradient(160deg, #06201d, #042f2e);
+}
+.guard-card {
+  @apply rounded-2xl border border-white/10 bg-white/[0.05] p-5;
+}
+.person-card {
+  @apply flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-teal-600 hover:shadow-lg;
+}
+
+/* network map */
+.net-line {
+  fill: none;
+  stroke: rgba(153, 246, 228, 0.35);
+  stroke-width: 1.5;
+}
+.net-line-dim {
+  stroke: rgba(245, 184, 61, 0.35);
+}
+.net-line-cut {
+  stroke: rgba(253, 164, 175, 0.55);
+  stroke-dasharray: 3 5;
+}
+.net-packet {
+  fill: none;
+  stroke: #5eead4;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 8 400;
+  stroke-dashoffset: 8;
+  animation: packet 3.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+.net-packet-amber {
+  stroke: #f5b83d;
+}
+@keyframes packet {
+  0% {
+    stroke-dashoffset: 8;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: -150;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: -150;
+    opacity: 0;
+  }
+}
+.net-node {
+  fill: #0b3b37;
+  stroke: #5eead4;
+  stroke-width: 1.5;
+}
+.net-lab {
+  fill: #134e4a;
+}
+.net-lab-bad {
+  fill: #4c0519;
+  stroke: #fda4af;
+}
+.net-glow {
+  transform-origin: 182px 121px;
+  animation: glow 3.2s ease-in-out infinite;
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+.net-label {
+  fill: #ccfbf1;
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+}
+.net-label-strong {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.net-label-bad {
+  fill: #fda4af;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-up {
+    opacity: 1;
+    animation: none;
+  }
+  .net-packet {
+    display: none;
+  }
+  .net-glow {
+    animation: none;
+  }
+}
+
+.full-bleed {
+  margin-inline: calc(50% - 50vw);
 }
