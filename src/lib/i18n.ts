@@ -48,7 +48,12 @@ const en = {
   audit: "Who did what (audit log)",
   back: "Back",
   newSearch: "New search",
-};
+  serviceRecord: "Service record",
+  payCollection: "Pay at sample collection",
+  payCollectionHint: "Pay the collector or the lab desk. Nothing is paid now.",
+  payUpi: "UPI (simulated)",
+  payUpiHint: "A mock UPI screen. No money moves and no PIN is asked for.",
+ };
 
 export type Dict = typeof en;
 
@@ -92,7 +97,12 @@ const hi: Dict = {
   audit: "किसने क्या किया (ऑडिट लॉग)",
   back: "पीछे",
   newSearch: "नई खोज",
-};
+  serviceRecord: "सेवा रिकॉर्ड",
+  payCollection: "सैंपल लेते समय भुगतान",
+  payCollectionHint: "सैंपल लेने वाले या लैब डेस्क पर भुगतान करें। अभी कुछ नहीं देना है।",
+  payUpi: "UPI (नकली)",
+  payUpiHint: "नकली UPI स्क्रीन। कोई पैसा नहीं जाता, कोई PIN नहीं माँगा जाता।",
+ };
 
 const mr: Dict = {
   appTab: "स्मार्टफोन ॲप",
@@ -134,6 +144,11 @@ const mr: Dict = {
   audit: "कोणी काय केले (ऑडिट लॉग)",
   back: "मागे",
   newSearch: "नवीन शोध",
-};
+  serviceRecord: "सेवा नोंद",
+  payCollection: "नमुना घेताना पेमेंट",
+  payCollectionHint: "नमुना घेणाऱ्याला किंवा लॅब डेस्कवर पैसे द्या. आता काहीही भरायचे नाही.",
+  payUpi: "UPI (नकली)",
+  payUpiHint: "नकली UPI स्क्रीन. पैसे जात नाहीत, PIN विचारला जात नाही.",
+ };
 
 export const DICTS: Record<Lang, Dict> = { en, hi, mr };

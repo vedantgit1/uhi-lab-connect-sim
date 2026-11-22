@@ -12,12 +12,16 @@ const tagged = (entries: LogEntry[]) => entries.map((e) => ({ ...e, tag: TAG }))
 const rupees = (n: number) => (n === 0 ? "Free" : `₹${n}`);
 
 async function buildRun() {
-  const [g, seed] = await Promise.all([import("@/lib/uhi/gateway"), import("@/lib/uhi/seed")]);
+  const [g, seed, reg] = await Promise.all([import("@/lib/uhi/gateway"), import("@/lib/uhi/seed"), import("@/lib/uhi/registry")]);
+  const liveIn = (d: string) => {
+    const labs = seed.LABS.filter((l) => l.districtId === d);
+    return `${labs.filter((l) => reg.checkRegistry(l, t0).ok).length} of ${labs.length} labs live`;
+  };
   const t0 = new Date();
   let ms = t0.getTime();
   const at = () => new Date((ms += 4000)).toISOString();
   const s = g.search({ test: "HBA1C", pincode: "990001", fulfillment: "home", now: at(), tag: TAG });
-  const offer = s.offers.find((o) => o.labId === "lab-sai") ?? s.offers[0];
+  const offer = s.offers.find((o) => o.labId === "lab-tulsi") ?? s.offers[0];
   const sel = g.select({ transactionId: s.transactionId, labId: offer.labId, test: "HBA1C", now: at(), tag: TAG });
   const quote = sel.quote!;
   const slot = "Tomorrow 7:00–8:00";
@@ -50,6 +54,8 @@ async function buildRun() {
     selLog: sel.log,
     payLog: [...ini.log, ...con.log],
     labLog,
+    liveNag: liveIn("nagarpur"),
+    liveVan: liveIn("vanpur"),
     blockD: seed.PINCODES.find((p) => p.code === "991009")?.area ?? "one rural block",
   };
 }
@@ -189,8 +195,8 @@ const STEPS: Step[] = [
     log: () => [],
     panel: (r) => (
       <div className="space-y-1 text-sm">
-        <Line k="Nagarpur" v="6 of 8 labs live · 93% bookings completed" />
-        <Line k="Vanpur" v={`2 of 3 labs live · coverage gap in ${r.blockD.replace(/\s*\(.*\)$/, "")}`} />
+        <Line k="Nagarpur" v={`${r.liveNag} · 93% of bookings completed (synthetic)`} />
+        <Line k="Vanpur" v={`${r.liveVan} · coverage gap in ${r.blockD.replace(/\s*\(.*\)$/, "")}`} />
       </div>
     ),
   },
@@ -316,7 +322,7 @@ export default function Tour() {
         <p className="min-h-[5.5rem] text-lg leading-snug font-medium sm:min-h-[4.5rem]" aria-live="polite" data-testid="tour-caption">
           {ready ? step.caption(run as Run) : "Loading the simulation…"}
         </p>
-        <div className="min-h-32 rounded-control border border-border p-3">{ready && step.panel(run as Run)}</div>
+        <div className="rounded-control border border-border p-3">{ready && step.panel(run as Run)}</div>
         <Link href={step.href} className="link inline-block">
           Open this screen: {step.screen} →
         </Link>

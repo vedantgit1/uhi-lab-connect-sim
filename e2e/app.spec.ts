@@ -38,7 +38,7 @@ test("happy path: book an HbA1c test and receive the report in the health record
   await page.getByTestId("search-btn").click();
   await expect(page.getByTestId("offers")).toBeVisible();
   await expect(page.getByTestId("offers")).not.toContainText("CheapCheck");
-  await page.getByTestId("choose-lab-sai").click();
+  await page.getByTestId("choose-lab-tulsi").click();
   await page.getByTestId("to-pay-btn").click();
   await page.getByTestId("pay-btn").click();
   for (let i = 0; i < 3; i++) await page.getByTestId("advance-status").click();

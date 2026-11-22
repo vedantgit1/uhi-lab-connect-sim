@@ -27,7 +27,13 @@ const SECTIONS: { title: string; claims: Claim[] }[] = [
       { text: "NHA has been entrusted with designing strategy, building technology infrastructure and implementing the National Digital Health Mission (now ABDM).", kind: "read", source: GH },
       { text: "The published UHI protocol specification is version 0.0.1, an adaptation of Beckn core 0.9.3. The repository lists the UHI Gateway as pre-release and a Network Registry as upcoming.", kind: "read", source: SPEC },
       { text: "In the spec, search is tagged for the gateway, while select, init, confirm and status are tagged for the provider platform only. Our simulation routes them the same way.", kind: "read", source: SPEC },
-      { text: "Whether UHI is live for diagnostics bookings today, and on what terms, is something we could not confirm: the UHI sandbox site (uhi.abdm.gov.in) did not load from our environment.", kind: "unread", note: "No source could be read." },
+      { text: "Whether UHI is live for diagnostics bookings today, and on what terms, is something we could not confirm: the UHI sandbox site (uhi.abdm.gov.in) did not load from our environment. We present diagnostics as a proposed first use case, not as something live.", kind: "unread", note: "No source could be read." },
+    ],
+  },
+  {
+    title: "Why start with lab tests",
+    claims: [
+      { text: "Lab tests are standardised, priced per test and booked repeatedly, so they are easier to list and compare on an open network than doctor consultations. That makes them a reasonable first use case for UHI even if general UHI uptake has been slow.", kind: "proposal", note: "This is our argument, not a sourced finding. We did not find published UHI uptake figures we could read from this environment." },
     ],
   },
   {
@@ -42,8 +48,10 @@ const SECTIONS: { title: string; claims: Claim[] }[] = [
     title: "Who is accountable, centre and state",
     claims: [
       { text: "Centre (NHA): protocol rules, gateway uptime, registry checks, and suspension of any participant that fails them.", kind: "proposal" },
-      { text: "State (State Health Agency or the state ABDM nodal officer): onboarding labs, keeping their registry records current, and acting on district escalations.", kind: "proposal", note: "We did not find a published document assigning UHI-specific duties to states." },
+      { text: "State (State Health Agency or the state ABDM nodal officer): onboarding labs onto the network, keeping their registry records current, and acting on district escalations.", kind: "proposal", note: "We did not find a published document assigning UHI-specific duties to states." },
+      { text: "Licensing labs is not a network function. It sits with state authorities under clinical-establishment laws where states have adopted them. The simulation assumes the facility registry carries each lab's licence status, and the district escalates rather than licenses.", kind: "unread", note: "Our understanding, not verified against the Clinical Establishments Act or state rules in this build." },
       { text: "District (District Health Officer): reviews the district dashboard monthly, closes coverage gaps such as a block with no lab, and owns grievance escalations.", kind: "proposal" },
+      { text: "Frontline workers (ASHAs) who complete an assisted booking receive a fixed incentive per completed test, paid through the existing state incentive system. Without it, assisted booking is unpaid extra work and will not happen.", kind: "proposal" },
     ],
   },
   {
@@ -66,7 +74,7 @@ const SECTIONS: { title: string; claims: Claim[] }[] = [
   {
     title: "When an officer is transferred",
     claims: [
-      { text: "The mandate belongs to the post, not the person: a written office order names the post (for example, District Health Officer) as the UHI nodal officer, so a transfer does not void it.", kind: "proposal" },
+      { text: "A written office order names the post (for example, District Health Officer) as the UHI nodal officer, rather than the officer by name, so a transfer does not void it.", kind: "proposal" },
       { text: "Handover SOP: the outgoing officer files a one-page handover note within 7 days covering open grievances, labs waiting for onboarding, registry disputes and dashboard targets. The incoming officer acknowledges it in writing.", kind: "proposal" },
       { text: "Dashboard access is tied to the role. It is revoked on the relieving order and granted to the incoming officer on joining, so no shared logins survive a transfer.", kind: "proposal" },
       { text: "If the post is vacant, acting charge passes to a named deputy by the same office order, and the state nodal officer is told within 3 working days.", kind: "proposal" },

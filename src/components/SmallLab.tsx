@@ -12,8 +12,8 @@ const lab = labById(SMALL_LAB_ID)!;
 const nowIso = () => new Date().toISOString();
 
 const DEMO: Booking[] = [
-  { orderId: "SIM-ORD-DEMO01", transactionId: "demo-txn-1", labId: lab.id, labName: lab.name, test: "CBC", price: 250, fulfillment: "walkin", slot: "Today 11:00", patient: "Rahul (synthetic)", status: "CONFIRMED", paymentMode: "collection", createdAt: "2026-11-22T03:30:00.000Z" },
-  { orderId: "SIM-ORD-DEMO02", transactionId: "demo-txn-2", labId: lab.id, labName: lab.name, test: "LIPID", price: 520, fulfillment: "home", slot: "Today 7:00–8:00", patient: "Meena (synthetic)", assistedBy: "SIM-ASHA-0388", status: "SAMPLE_COLLECTED", paymentMode: "collection", createdAt: "2026-11-22T01:10:00.000Z" },
+  { orderId: "SIM-ORD-DEMO01", transactionId: "demo-txn-1", labId: lab.id, labName: lab.name, test: "CBC", price: 250, fulfillment: "walkin", slot: "Today 11:00", patient: "Rahul (synthetic)", status: "CONFIRMED", paymentMode: "collection", createdAt: "" },
+  { orderId: "SIM-ORD-DEMO02", transactionId: "demo-txn-2", labId: lab.id, labName: lab.name, test: "LIPID", price: 520, fulfillment: "home", slot: "Today 7:00–8:00", patient: "Meena (synthetic)", assistedBy: "SIM-ASHA-0388", status: "SAMPLE_COLLECTED", paymentMode: "collection", createdAt: "" },
 ];
 
 const STATUS_CHIP: Record<OrderStatus, string> = {
@@ -31,7 +31,8 @@ export default function SmallLab() {
 
   useEffect(() => {
     if (!app.bookings.some((b) => b.orderId === DEMO[0].orderId)) {
-      setState((s) => ({ ...s, bookings: [...DEMO, ...s.bookings] }));
+      const stamp = new Date().toISOString(); // demo bookings are dated "today", never stale
+      setState((s) => ({ ...s, bookings: [...DEMO.map((b) => ({ ...b, createdAt: stamp })), ...s.bookings] }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -96,7 +97,7 @@ export default function SmallLab() {
                       Accept
                     </button>
                     <button type="button" className="btn-danger" disabled={busy === b.orderId} onClick={() => move(b, "DECLINED")}>
-                      Decline
+                      Cancel and refund
                     </button>
                   </>
                 )}
@@ -142,7 +143,7 @@ export default function SmallLab() {
         <div className="card space-y-2 text-sm">
           <h2 className="h2">What a small lab needs to go live</h2>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>A Health Facility Registry ID with a valid licence. The gateway checks this on every message.</li>
+            <li>A Health Facility Registry ID with a valid licence. The gateway checks it at search, and seeker apps re-check it before confirming. Licence data itself comes from the state authority; holding it in the registry is our assumption.</li>
             <li>A phone with a browser, and a UPI ID for payouts.</li>
             <li>A price list and turnaround times, entered on the Prices tab.</li>
             <li>A named person who answers grievances within the district&apos;s deadline.</li>

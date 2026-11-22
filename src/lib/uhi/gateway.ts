@@ -406,7 +406,9 @@ export function confirm(req: ConfirmReq): { ok: boolean; code?: ConfirmCode; boo
 
   const now = new Date(req.now);
   const nack = (to: string, code: ConfirmCode, plain: string) => {
-    log.push(run.entry(run.tick(), GATEWAY, to, "NACK", plain, "blocked", { error: { type: "DOMAIN-ERROR", code }, labId: lab.id, quoteId: req.quote.quoteId }, req.tag));
+    // The seeker app (EUA) enforces these checks before paying: confirm goes directly to the lab, not via the gateway.
+    void to;
+    log.push(run.entry(run.tick(), SEEKER, lab.name, "NACK", plain, "blocked", { error: { type: "DOMAIN-ERROR", code }, labId: lab.id, quoteId: req.quote.quoteId }, req.tag));
     return { ok: false, code, log };
   };
   const quoteState = checkQuote(req.quote, now, req.usedQuoteIds);
@@ -591,7 +593,9 @@ export function grantConsent(req: {
     run.audit(grantedAt, actor, "CONSENT_GRANTED", `Consent ${consent.id}: ${req.requesterName} may view the ${short} report from ${req.record.labName} for ${req.durationDays} days, for a follow-up consultation.`),
   ];
   const log: LogEntry[] = [
+    run.entry(grantedAt, req.requesterName, CONSENT_MGR, "consent request", `${req.requesterName} (health information user) asked the consent manager to view the patient's ${short} report, purpose "${consent.purpose}". The patient approves or denies it in their health-record app.`, "info", { requester: req.requesterId, purpose: consent.purpose, recordId: req.record.id }, req.tag),
     run.entry(grantedAt, CONSENT_MGR, req.requesterName, "consent", `Consent manager recorded consent ${consent.id}: ${req.requesterName} may view the ${short} report (purpose "${consent.purpose}"), valid ${req.durationDays} days, revocable any time.`, "ok", consent, req.tag),
+    run.entry(grantedAt, req.record.labName, req.requesterName, "data shared", `${req.record.labName} (health information provider) shared the ${short} report with ${req.requesterName} under consent ${consent.id}.`, "ok", { consentId: consent.id, recordId: req.record.id }, req.tag),
   ];
   return { consent, audit, log };
 }
@@ -661,7 +665,7 @@ export function runScenario(id: ScenarioId, nowIso: string): ScenarioResult {
   const tag = `scenario:${id}`;
   if (id === "fraud") {
     const run = new Run(nowIso, "scenario", id, nowIso);
-    const lab = labById("lab-quick")!;
+    const lab = labById("lab-cheapcheck")!;
     const reg = checkRegistry(lab, new Date(nowIso));
     const log: LogEntry[] = [
       run.entry(run.tick(0), lab.name, GATEWAY, "on_search", `${lab.name} tried to list HbA1c at ₹199 (on_search), well below other private labs.`, "info", { provider: lab.id, price: 199 }, tag),
@@ -701,7 +705,7 @@ export function runScenario(id: ScenarioId, nowIso: string): ScenarioResult {
   }
   if (id === "pricegaming") {
     const run = new Run(nowIso, "scenario", id, nowIso);
-    const lab = labById("lab-carelink")!;
+    const lab = labById("lab-orbit")!;
     const t0 = new Date(nowIso);
     const txn = run.uuid();
     const sel = select({ transactionId: txn, labId: lab.id, test: "HBA1C", now: t0.toISOString(), tag });
@@ -734,8 +738,8 @@ export function runScenario(id: ScenarioId, nowIso: string): ScenarioResult {
   // privacy: the patient's report from one lab is linked and shared only with their doctor.
   // Another lab asks for it and is refused.
   const run = new Run(nowIso, "scenario", id, nowIso);
-  const home = labById("lab-sai")!;
-  const snooper = labById("lab-carelink")!;
+  const home = labById("lab-tulsi")!;
+  const snooper = labById("lab-orbit")!;
   const t0 = new Date(nowIso).getTime();
   const at = (s: number) => new Date(t0 + s * 1000).toISOString();
   const booking: Booking = {

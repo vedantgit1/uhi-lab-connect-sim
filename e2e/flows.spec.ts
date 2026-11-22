@@ -27,7 +27,7 @@ async function bookToReport(page: Page) {
   await page.goto("/seeker");
   await page.getByTestId("signin-btn").click();
   await page.getByTestId("search-btn").click();
-  await page.getByTestId("choose-lab-sai").click();
+  await page.getByTestId("choose-lab-tulsi").click();
   await page.getByTestId("to-pay-btn").click();
   await page.getByTestId("pay-btn").click();
   for (let i = 0; i < 3; i++) await page.getByTestId("advance-status").click();
@@ -71,7 +71,7 @@ test("assisted booking requires verbal consent and records the worker", async ({
   await page.getByLabel(/read the consent text aloud/i).check();
   await page.getByTestId("signin-btn").click();
   await page.getByTestId("search-btn").click();
-  await page.getByTestId("choose-lab-sai").click();
+  await page.getByTestId("choose-lab-tulsi").click();
   await page.getByTestId("to-pay-btn").click();
   await page.getByTestId("pay-btn").click();
   await expect(page.getByText(/SIM-ASHA-0421/).first()).toBeVisible();

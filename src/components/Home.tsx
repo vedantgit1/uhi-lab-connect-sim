@@ -3,13 +3,17 @@
 // what it is built on, guardrails and the people it serves.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { labById } from "@/lib/uhi/seed";
+import { LABS, labById } from "@/lib/uhi/seed";
+import { checkRegistry } from "@/lib/uhi/registry";
+
+const URBAN = LABS.filter((l) => l.districtId === "nagarpur");
+const URBAN_FAILING = URBAN.filter((l) => !checkRegistry(l, new Date()).ok).length;
 
 const MAP_LABS = [
-  { id: "lab-sai", y: 40, kind: "small lab", ok: true },
-  { id: "lab-carelink", y: 104, kind: "chain", ok: true },
+  { id: "lab-tulsi", y: 40, kind: "small lab", ok: true },
+  { id: "lab-orbit", y: 104, kind: "chain", ok: true },
   { id: "lab-dh", y: 168, kind: "public lab", ok: true },
-  { id: "lab-quick", y: 232, kind: "licence expired", ok: false },
+  { id: "lab-cheapcheck", y: 232, kind: "licence expired", ok: false },
 ].map((l) => ({ ...l, name: (labById(l.id)?.name ?? l.id).split(",")[0] }));
 
 function NetworkMap() {
@@ -80,7 +84,7 @@ function NetworkMap() {
 
 const STATS = [
   { n: "Free–₹550", t: "HbA1c near one pincode, public lab vs chain" },
-  { n: "2 of 8", t: "urban labs fail the registry check" },
+  { n: `${URBAN_FAILING} of ${URBAN.length}`, t: "urban labs fail the registry check" },
   { n: "0 labs", t: "within 25 km of one rural block" },
 ];
 
@@ -93,7 +97,7 @@ const BUILT_ON = [
 ];
 
 const GUARDS = [
-  { tag: "Fraud", line: "A lab with an expired licence tries to list at ₹199.", fix: "The registry check drops it on every message." },
+  { tag: "Fraud", line: "A lab with an expired licence tries to list at ₹199.", fix: "The gateway checks the registry at search, and the seeker app re-checks the lab before confirming." },
   { tag: "Cold start", line: "A rural block has no lab within 25 km.", fix: "Assisted booking through a frontline worker." },
   { tag: "Price gaming", line: "A lab raises its price after quoting.", fix: "Stale quotes and overbilling are rejected." },
   { tag: "Privacy", line: "Someone asks for a report without consent.", fix: "Blocked, and shown in the patient's audit log." },
@@ -172,7 +176,7 @@ export default function Home({ children }: { children?: ReactNode }) {
       <div className="mx-auto max-w-5xl space-y-14 pt-14 sm:space-y-20 sm:pt-20">
         {/* OUTCOMES */}
         <section aria-labelledby="out-h">
-          <SectionHead id="out-h" eyebrow="What the simulation shows" title="A lab test is easy to need and hard to buy well." />
+          <SectionHead id="out-h" eyebrow="What the simulation shows" title="Prices, licences and coverage vary, and patients cannot see it." />
           <dl className="mt-6 grid gap-4 sm:grid-cols-3">
             {STATS.map((s) => (
               <div key={s.n} className="rounded-card border border-border border-l-4 border-l-accent bg-surface p-5 shadow-sm">
@@ -187,7 +191,7 @@ export default function Home({ children }: { children?: ReactNode }) {
 
         {/* BUILT ON */}
         <section aria-labelledby="built-h">
-          <SectionHead id="built-h" eyebrow="No new infrastructure" title="Built on what already exists" />
+          <SectionHead id="built-h" eyebrow="ABDM building blocks" title="Built on what already exists" />
           <ul className="mt-5 flex flex-wrap gap-2">
             {BUILT_ON.map((b) => (
               <li key={b} className="rounded-control border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm">
@@ -203,7 +207,7 @@ export default function Home({ children }: { children?: ReactNode }) {
 
         {/* GUARDRAILS */}
         <section aria-labelledby="guard-h">
-          <SectionHead id="guard-h" eyebrow="Built to fail safely" title="We broke it on purpose, four ways." />
+          <SectionHead id="guard-h" eyebrow="Failure scenarios" title="Four ways a lab network fails, and the rule that catches each" />
           <ul className="mt-6 divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-sm">
             {GUARDS.map((g) => (
               <li key={g.tag}>
@@ -232,7 +236,7 @@ export default function Home({ children }: { children?: ReactNode }) {
 
         {/* PEOPLE */}
         <section aria-labelledby="ppl-h">
-          <SectionHead id="ppl-h" eyebrow="One network, three people" title="Every side of the booking is a screen you can use." />
+          <SectionHead id="ppl-h" eyebrow="Who uses it" title="Each side of the booking has its own screen" />
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {PEOPLE.map((p) => (
               <Link

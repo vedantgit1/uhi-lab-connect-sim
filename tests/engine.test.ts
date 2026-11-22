@@ -1,29 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { confirm, grantConsent, linkReport, requestAccess, revokeConsent, runScenario, search, select, status } from "../src/lib/uhi/gateway";
 import { checkRegistry, verifiedLabs } from "../src/lib/uhi/registry";
-import { DOCTOR, LABS, labById } from "../src/lib/uhi/seed";
+import { DOCTOR, LABS, SEED_TODAY, inDays, labById } from "../src/lib/uhi/seed";
 import { guardedScore, naiveScore, rankLabs, trustScore } from "../src/lib/uhi/trust";
 
-const NOW = "2026-11-22T06:00:00.000Z";
+const NOW = `${SEED_TODAY}T06:00:00.000Z`;
+const at = (min: number) => new Date(Date.parse(NOW) + min * 60_000).toISOString();
 const nagarpurVerified = () => verifiedLabs(LABS.filter((l) => l.districtId === "nagarpur"), new Date(NOW));
 
 describe("registry filtering", () => {
   it("rejects expired, unregistered and suspended labs", () => {
-    expect(checkRegistry(labById("lab-quick")!, new Date(NOW)).ok).toBe(false);
-    expect(checkRegistry(labById("lab-newage")!, new Date(NOW)).ok).toBe(false);
-    expect(checkRegistry(labById("lab-villagecare")!, new Date(NOW)).ok).toBe(false);
-    expect(checkRegistry(labById("lab-sai")!, new Date(NOW)).ok).toBe(true);
+    expect(checkRegistry(labById("lab-cheapcheck")!, new Date(NOW)).ok).toBe(false);
+    expect(checkRegistry(labById("lab-ghostline")!, new Date(NOW)).ok).toBe(false);
+    expect(checkRegistry(labById("lab-dustroad")!, new Date(NOW)).ok).toBe(false);
+    expect(checkRegistry(labById("lab-tulsi")!, new Date(NOW)).ok).toBe(true);
   });
   it("drops a verified lab once its licence date passes", () => {
-    expect(checkRegistry(labById("lab-medline")!, new Date("2027-07-01T00:00:00Z")).ok).toBe(false);
+    expect(checkRegistry(labById("lab-pinecone")!, new Date(inDays(221) + "T00:00:00Z")).ok).toBe(false);
   });
   it("never returns an unverified lab in search results", () => {
     for (const pincode of ["990001", "990002", "990003", "990004", "991001", "991002"]) {
       const r = search({ test: "CBC", pincode, fulfillment: "home", now: NOW });
       const ids = r.offers.map((o) => o.labId);
-      expect(ids).not.toContain("lab-quick");
-      expect(ids).not.toContain("lab-newage");
-      expect(ids).not.toContain("lab-villagecare");
+      expect(ids).not.toContain("lab-cheapcheck");
+      expect(ids).not.toContain("lab-ghostline");
+      expect(ids).not.toContain("lab-dustroad");
     }
   });
 });
@@ -45,7 +46,7 @@ describe("gateway routing", () => {
     }
   });
   it("sends select directly to the provider, not through the gateway", () => {
-    const s = select({ transactionId: "t1", labId: "lab-sai", test: "HBA1C", now: NOW });
+    const s = select({ transactionId: "t1", labId: "lab-tulsi", test: "HBA1C", now: NOW });
     expect(s.log[0].action).toBe("select");
     expect(s.log[0].to).toBe("Tulsi Path Lab");
     expect(s.log.every((e) => e.to !== "UHI Gateway")).toBe(true);
@@ -60,14 +61,14 @@ describe("gateway routing", () => {
   it("returns a cold-start fallback when no lab serves the pincode", () => {
     const r = search({ test: "HBA1C", pincode: "991009", fulfillment: "home", now: NOW });
     expect(r.offers).toHaveLength(0);
-    expect(r.coldStart?.nearest[0].labId).toBe("lab-gramin");
+    expect(r.coldStart?.nearest[0].labId).toBe("lab-banyan");
   });
   it("rejects an expired quote and an overbill", () => {
-    const q = select({ transactionId: "t2", labId: "lab-carelink", test: "HBA1C", now: NOW }).quote!;
+    const q = select({ transactionId: "t2", labId: "lab-orbit", test: "HBA1C", now: NOW }).quote!;
     const base = { quote: q, slot: "x", fulfillment: "home" as const, patient: "p" };
-    expect(confirm({ ...base, now: "2026-11-22T06:20:00.000Z" }).code).toBe("QUOTE_EXPIRED");
-    expect(confirm({ ...base, now: "2026-11-22T06:05:00.000Z", billedAmount: 650 }).code).toBe("PRICE_MISMATCH");
-    expect(confirm({ ...base, now: "2026-11-22T06:05:00.000Z" }).ok).toBe(true);
+    expect(confirm({ ...base, now: at(20) }).code).toBe("QUOTE_EXPIRED");
+    expect(confirm({ ...base, now: at(5), billedAmount: 650 }).code).toBe("PRICE_MISMATCH");
+    expect(confirm({ ...base, now: at(5) }).ok).toBe(true);
   });
   it("runs all four scenarios with guardrails holding", () => {
     for (const id of ["fraud", "coldstart", "pricegaming", "privacy"] as const) {
@@ -78,7 +79,7 @@ describe("gateway routing", () => {
 
 describe("consent", () => {
   it("blocks access without consent and after revocation", () => {
-    const q = select({ transactionId: "t3", labId: "lab-sai", test: "HBA1C", now: NOW }).quote!;
+    const q = select({ transactionId: "t3", labId: "lab-tulsi", test: "HBA1C", now: NOW }).quote!;
     let b = confirm({ quote: q, slot: "x", fulfillment: "home", patient: "p", now: NOW }).booking!;
     for (const next of ["ACCEPTED", "SAMPLE_COLLECTED", "REPORT_READY"] as const) {
       expect(status({ booking: b, next, now: NOW })[0].status).toBe("ok");
@@ -90,32 +91,35 @@ describe("consent", () => {
       requestAccess({ requesterId: DOCTOR.id, requesterName: DOCTOR.name, dataType: "DiagnosticReport", consents, now: NOW }).allowed;
     expect(ask()).toBe(true);
     expect(ask([revokeConsent(g.consent, NOW).consent])).toBe(false);
-    expect(requestAccess({ requesterId: "lab-carelink", requesterName: "C", dataType: "DiagnosticReport", consents: [g.consent], now: NOW }).allowed).toBe(false);
+    expect(requestAccess({ requesterId: "lab-orbit", requesterName: "C", dataType: "DiagnosticReport", consents: [g.consent], now: NOW }).allowed).toBe(false);
   });
 });
 
 describe("trust score", () => {
-  it("stays within 0..100 and rewards accreditation", () => {
+  it("stays within 0..100 and does not depend on NABL status", () => {
     for (const l of LABS) {
       const s = trustScore(l).score;
       expect(s).toBeGreaterThanOrEqual(0);
       expect(s).toBeLessThanOrEqual(100);
     }
-    const sai = labById("lab-sai")!;
-    expect(trustScore(sai).score).toBeGreaterThan(trustScore({ ...sai, nabl: false }).score);
+    const sai = labById("lab-tulsi")!;
+    expect(trustScore(sai).score).toBe(trustScore({ ...sai, nabl: true }).score);
+    // a free public lab is not ranked last
+    const pub = trustScore(labById("lab-dh")!).score;
+    expect(LABS.filter((l) => l.districtId === "nagarpur" && l.hfr.status === "verified").some((l) => trustScore(l).score < pub)).toBe(true);
   });
   it("marks low-volume labs provisional and shrinks their perfect record", () => {
-    const ankur = trustScore(labById("lab-ankur")!);
+    const ankur = trustScore(labById("lab-sprout")!);
     expect(ankur.provisional).toBe(true);
     expect(ankur.parts.onTime).toBeLessThan(1);
   });
   it("fake reviews lift a lab under the naive formula but not under the guarded one", () => {
     const labs = nagarpurVerified();
-    const rankOf = (rows: ReturnType<typeof rankLabs>) => rows.find((r) => r.lab.id === "lab-medline")!.rank;
+    const rankOf = (rows: ReturnType<typeof rankLabs>) => rows.find((r) => r.lab.id === "lab-pinecone")!.rank;
     const naive0 = rankOf(rankLabs(labs, (l) => naiveScore(l, 0)));
-    const naive400 = rankOf(rankLabs(labs, (l) => naiveScore(l, l.id === "lab-medline" ? 400 : 0)));
+    const naive400 = rankOf(rankLabs(labs, (l) => naiveScore(l, l.id === "lab-pinecone" ? 400 : 0)));
     const g0 = rankOf(rankLabs(labs, (l) => guardedScore(l, 0)));
-    const g400 = rankOf(rankLabs(labs, (l) => guardedScore(l, l.id === "lab-medline" ? 400 : 0)));
+    const g400 = rankOf(rankLabs(labs, (l) => guardedScore(l, l.id === "lab-pinecone" ? 400 : 0)));
     expect(naive0 - naive400).toBeGreaterThanOrEqual(2);
     expect(g400).toBe(g0);
   });

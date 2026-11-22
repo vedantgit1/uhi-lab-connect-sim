@@ -13,11 +13,11 @@ const SLIDES: { n: number; title: string; points: { claim: string; screens: [str
         screens: [["/seeker", "Seeker: HbA1c ranges from free (public lab) to ₹550 (chain) near 990001, all on one screen"]],
       },
       {
-        claim: "Unlicensed or lapsed labs compete on price.",
+        claim: "Unlicensed or lapsed labs can compete on price (illustrated with synthetic data).",
         screens: [["/gateway", "Gateway: registry check and the fraud scenario"]],
       },
       {
-        claim: "Rural blocks have no lab at all.",
+        claim: "Some rural blocks have no lab nearby (illustrated with synthetic data).",
         screens: [
           ["/admin", "District dashboard: Vanpur coverage gap and lower turnaround adherence"],
           ["/gateway", "Gateway: cold-start scenario"],
@@ -65,7 +65,7 @@ const SLIDES: { n: number; title: string; points: { claim: string; screens: [str
         claim: "Someone is accountable after launch.",
         screens: [
           ["/ownership", "Ownership: centre, state and district roles, grievances, officer handover"],
-          ["/admin", "District dashboard and the trust score, with its gaming test"],
+          ["/admin", "District dashboard and the service record score, with its gaming test"],
         ],
       },
     ],

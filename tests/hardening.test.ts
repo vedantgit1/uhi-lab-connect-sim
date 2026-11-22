@@ -21,14 +21,14 @@ import {
 import { canTransition, TRANSITIONS } from "../src/lib/uhi/machine";
 import { hashString, idSource, mulberry32 } from "../src/lib/uhi/rng";
 import { ContextSchema, UhiUnknownActionError, UhiValidationError } from "../src/lib/uhi/schemas";
-import { DISTRICTS, DOCTOR, LABS, PINCODES, labById } from "../src/lib/uhi/seed";
+import { DISTRICTS, DOCTOR, LABS, PINCODES, SEED_TODAY, inDays, labById } from "../src/lib/uhi/seed";
 import type { Booking, LogEntry, OrderStatus } from "../src/lib/uhi/types";
 
-const NOW = "2026-11-22T06:00:00.000Z";
+const NOW = `${SEED_TODAY}T06:00:00.000Z`;
 const ms = (iso: string, d: number) => new Date(new Date(iso).getTime() + d).toISOString();
 
 /** Runs a full booking for `labId` and walks it to `upTo`. */
-function bookTo(upTo: OrderStatus, labId = "lab-sai", now = NOW): Booking {
+function bookTo(upTo: OrderStatus, labId = "lab-tulsi", now = NOW): Booking {
   const s = search({ test: "HBA1C", pincode: "990001", fulfillment: "home", now });
   const q = select({ transactionId: s.transactionId, labId, test: "HBA1C", now }).quote!;
   let b = confirm({ quote: q, slot: "Tomorrow 7:00–8:00", fulfillment: "home", patient: "Demo Patient (synthetic)", now }).booking!;
@@ -60,7 +60,7 @@ describe("seeded determinism", () => {
   it("same input gives byte-identical output for the whole booking flow", () => {
     const flow = () => {
       const s = search({ test: "CBC", pincode: "990002", fulfillment: "home", now: NOW });
-      const sel = select({ transactionId: s.transactionId, labId: "lab-carelink", test: "CBC", now: NOW });
+      const sel = select({ transactionId: s.transactionId, labId: "lab-orbit", test: "CBC", now: NOW });
       const ini = init({ quote: sel.quote!, slot: "s", fulfillment: "home", now: NOW });
       const con = confirm({ quote: sel.quote!, slot: "s", fulfillment: "home", patient: "p", now: NOW });
       const st = status({ booking: con.booking!, next: "ACCEPTED", now: NOW });
@@ -159,9 +159,9 @@ describe("API route hardening", () => {
       ["select", { transactionId: "t", labId: "lab-nope", test: "CBC", now: NOW }],
       ["search", { test: "MRI", pincode: "990001", fulfillment: "home", now: NOW }],
       ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, tag: "x".repeat(201) }],
-      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-sai": { CBC: 100001 } } }],
-      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-sai": { CBC: 12.5 } } }],
-      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-sai": { CBC: -1 } } }],
+      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-tulsi": { CBC: 100001 } } }],
+      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-tulsi": { CBC: 12.5 } } }],
+      ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: NOW, priceOverrides: { "lab-tulsi": { CBC: -1 } } }],
       ["search", { test: "CBC", pincode: "990001", fulfillment: "home", now: "yesterday" }],
       ["scenario", { id: "nope", now: NOW }],
     ] as const;
@@ -217,8 +217,8 @@ describe("order and quote state machine", () => {
   });
 
   it("rejects a reused quote with QUOTE_ALREADY_USED", () => {
-    const q = select({ transactionId: "t-used", labId: "lab-sai", test: "CBC", now: NOW }).quote!;
-    const q2 = select({ transactionId: "t-used-2", labId: "lab-sai", test: "CBC", now: NOW }).quote!;
+    const q = select({ transactionId: "t-used", labId: "lab-tulsi", test: "CBC", now: NOW }).quote!;
+    const q2 = select({ transactionId: "t-used-2", labId: "lab-tulsi", test: "CBC", now: NOW }).quote!;
     expect(q.quoteId).toMatch(/^QT-/);
     expect(q2.quoteId).not.toBe(q.quoteId);
     const base = { quote: q, slot: "x", fulfillment: "home" as const, patient: "p", now: NOW };
@@ -231,7 +231,7 @@ describe("order and quote state machine", () => {
   });
 
   it("accepts a confirm exactly at validUntil and rejects it 1 ms later", () => {
-    const q = select({ transactionId: "t-edge", labId: "lab-sai", test: "CBC", now: NOW }).quote!;
+    const q = select({ transactionId: "t-edge", labId: "lab-tulsi", test: "CBC", now: NOW }).quote!;
     const base = { quote: q, slot: "x", fulfillment: "home" as const, patient: "p" };
     expect(confirm({ ...base, now: q.validUntil }).ok).toBe(true);
     const late = confirm({ ...base, now: ms(q.validUntil, 1) });
@@ -240,7 +240,7 @@ describe("order and quote state machine", () => {
   });
 
   it("defaults to pay at collection and supports UPI", () => {
-    const q = select({ transactionId: "t-pay", labId: "lab-sai", test: "CBC", now: NOW }).quote!;
+    const q = select({ transactionId: "t-pay", labId: "lab-tulsi", test: "CBC", now: NOW }).quote!;
     const base = { quote: q, slot: "x", fulfillment: "home" as const, patient: "p", now: NOW };
     const c = confirm(base);
     expect(c.booking!.paymentMode).toBe("collection");
@@ -281,7 +281,7 @@ describe("consent model (lab links, doctor needs consent)", () => {
     expect(during.audit.action).toBe("DATA_SHARED");
 
     // consent is scoped: another requester, or the same doctor after expiry, is blocked
-    expect(requestAccess({ requesterId: "lab-carelink", requesterName: "Orbit", dataType: "DiagnosticReport", consents: [g.consent], now: NOW }).allowed).toBe(false);
+    expect(requestAccess({ requesterId: "lab-orbit", requesterName: "Orbit", dataType: "DiagnosticReport", consents: [g.consent], now: NOW }).allowed).toBe(false);
     expect(ask([g.consent], ms(g.consent.expiresAt, 1)).allowed).toBe(false);
 
     const rv = revokeConsent(g.consent, NOW);
@@ -294,7 +294,7 @@ describe("consent model (lab links, doctor needs consent)", () => {
 
   it("a consent for one record does not open another record", () => {
     const r1 = linkReport({ booking: bookTo("REPORT_READY"), now: NOW }).record;
-    const r2 = linkReport({ booking: bookTo("REPORT_READY", "lab-carelink", ms(NOW, 5)), now: NOW }).record;
+    const r2 = linkReport({ booking: bookTo("REPORT_READY", "lab-orbit", ms(NOW, 5)), now: NOW }).record;
     expect(r1.id).not.toBe(r2.id);
     const g = grantConsent({ record: r1, requesterId: DOCTOR.id, requesterName: DOCTOR.name, durationDays: 7, now: NOW });
     expect(requestRecord({ record: r2, requesterId: DOCTOR.id, requesterName: DOCTOR.name, consents: [g.consent], now: NOW }).allowed).toBe(false);
@@ -305,11 +305,11 @@ describe("consent model (lab links, doctor needs consent)", () => {
 describe("seed realism and synthetic-data safety", () => {
   it("keeps lab ids, uses fictional names and synthetic districts", () => {
     expect(LABS.map((l) => l.id)).toEqual([
-      "lab-sai", "lab-carelink", "lab-dh", "lab-medline", "lab-sunrise", "lab-ankur",
-      "lab-quick", "lab-newage", "lab-vdh", "lab-gramin", "lab-villagecare",
+      "lab-tulsi", "lab-orbit", "lab-dh", "lab-pinecone", "lab-kestrel", "lab-sprout",
+      "lab-cheapcheck", "lab-ghostline", "lab-vdh", "lab-banyan", "lab-dustroad",
     ]);
-    expect(labById("lab-quick")!.name).toBe("CheapCheck Diagnostics");
-    expect(labById("lab-villagecare")!.name).toBe("Dustroad Collection Point");
+    expect(labById("lab-cheapcheck")!.name).toBe("CheapCheck Diagnostics");
+    expect(labById("lab-dustroad")!.name).toBe("Dustroad Collection Point");
     expect(DISTRICTS.nagarpur.name).toBe("Nagarpur (synthetic, urban)");
     expect(DISTRICTS.vanpur.name).toBe("Vanpur (synthetic, rural)");
     for (const l of LABS) expect(PINCODES.find((p) => p.code === l.pincode)!.area, l.id).toBe(l.area);
@@ -344,12 +344,12 @@ describe("seed realism and synthetic-data safety", () => {
 
 // ---------------------------------------------------------------- flags
 describe("rule-based flags", () => {
-  const now = new Date("2026-11-22T06:00:00Z");
+  const now = new Date(NOW);
   const flags = computeFlags(now);
   const of = (labId: string) => flags.filter((f) => f.labId === labId).map((f) => f.kind);
 
   it("PRICE_SPIKE fires on seed data and ignores free public labs", () => {
-    const spike = flags.find((f) => f.kind === "PRICE_SPIKE" && f.labId === "lab-carelink")!;
+    const spike = flags.find((f) => f.kind === "PRICE_SPIKE" && f.labId === "lab-orbit")!;
     expect(spike).toBeDefined();
     expect(spike.detail).toContain("HbA1c ₹550");
     expect(spike.rule).toContain("25%");
@@ -359,26 +359,26 @@ describe("rule-based flags", () => {
 
   it("REPEAT_VIOLATION fires on recorded violations and on NACKs in the log", () => {
     const rep = flags.find((f) => f.kind === "REPEAT_VIOLATION")!;
-    expect(rep.labId).toBe("lab-medline");
+    expect(rep.labId).toBe("lab-pinecone");
     expect(rep.rule).toMatch(/2 or more/);
-    expect(of("lab-carelink")).not.toContain("REPEAT_VIOLATION"); // 1 on record only
+    expect(of("lab-orbit")).not.toContain("REPEAT_VIOLATION"); // 1 on record only
     const log = runScenario("pricegaming", NOW).log;
-    expect(logViolations(log, "lab-carelink")).toBe(2);
-    expect(computeFlags(now, { log }).some((f) => f.kind === "REPEAT_VIOLATION" && f.labId === "lab-carelink")).toBe(true);
+    expect(logViolations(log, "lab-orbit")).toBe(2);
+    expect(computeFlags(now, { log }).some((f) => f.kind === "REPEAT_VIOLATION" && f.labId === "lab-orbit")).toBe(true);
   });
 
   it("LICENCE_EXPIRING fires for a licence ending within 30 days", () => {
     const lic = flags.find((f) => f.kind === "LICENCE_EXPIRING")!;
-    expect(lic.labId).toBe("lab-sunrise");
+    expect(lic.labId).toBe("lab-kestrel");
     expect(lic.rule).toContain("30 days");
-    expect(lic.detail).toContain("2026-12-15");
-    expect(computeFlags(new Date("2026-11-01T00:00:00Z")).some((f) => f.kind === "LICENCE_EXPIRING")).toBe(false);
+    expect(lic.detail).toContain(inDays(23));
+    expect(computeFlags(new Date(Date.parse(NOW) - 30 * 86_400_000)).some((f) => f.kind === "LICENCE_EXPIRING")).toBe(false);
   });
 
   it("does not flag a clean lab or any unverified lab", () => {
-    expect(of("lab-sai")).toEqual([]);
-    for (const id of ["lab-quick", "lab-newage", "lab-villagecare"]) expect(of(id)).toEqual([]);
+    expect(of("lab-tulsi")).toEqual([]);
+    for (const id of ["lab-cheapcheck", "lab-ghostline", "lab-dustroad"]) expect(of(id)).toEqual([]);
     // a price override can create a spike for an otherwise clean lab
-    expect(computeFlags(now, { priceOverrides: { "lab-sai": { CBC: 900 } } }).some((f) => f.labId === "lab-sai" && f.kind === "PRICE_SPIKE")).toBe(true);
+    expect(computeFlags(now, { priceOverrides: { "lab-tulsi": { CBC: 900 } } }).some((f) => f.labId === "lab-tulsi" && f.kind === "PRICE_SPIKE")).toBe(true);
   });
 });

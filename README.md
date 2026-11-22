@@ -7,10 +7,10 @@ A clearly labelled **simulation** of lab-test discovery and booking over India's
 | Route | What it shows |
 |---|---|
 | `/tour` | 60-second auto-played booking, from search to health record, with captions and links to each screen (`?speed=fast` for tests) |
-| `/seeker` | Mock ABHA sign-in, search by test, pincode and home/walk-in, comparison (price, turnaround, NABL, distance, trust score), slot, mock UPI, status, DPDP-style consent, health record, audit log. Also Hindi/Marathi labels, large text, assisted booking by a frontline worker, and a basic-phone USSD/SMS screen |
+| `/seeker` | Mock ABHA sign-in, search by test, pincode and home/walk-in, comparison (price, turnaround, NABL, distance, service record score), slot, mock UPI, status, DPDP-style consent, health record, audit log. Also Hindi/Marathi labels, large text, assisted booking by a frontline worker, and a basic-phone USSD/SMS screen |
 | `/gateway` | Live message log in plain words with the raw JSON, mock facility-registry check, and four scenario buttons |
 | `/provider/small-lab` | Browser console for a small lab: accept or decline, set prices, upload a report |
-| `/admin` | District dashboard (urban Nagarpur, rural Vanpur) and the trust score with its gaming simulation |
+| `/admin` | District dashboard (urban Nagarpur, rural Vanpur) and the service record score with its gaming simulation |
 | `/ownership` | Who operates and who is accountable, with every claim tagged as a source we read, a source we could not re-read, or our proposal |
 | `/about` | Three paragraphs on the design choices |
 | `/map` | Which screen backs which slide |
@@ -24,8 +24,8 @@ flowchart LR
   P[Patient / frontline worker] --> EUA[Seeker app /seeker]
   EUA -- search --> GW[UHI Gateway sim]
   GW -- registry check --> HFR[(Mock facility registry)]
-  GW -- broadcast search --> L1[Lab HSPA: Sai Pathology]
-  GW -- broadcast search --> L2[Lab HSPA: CareLink, Sunrise, ...]
+  GW -- broadcast search --> L1[Lab HSPA: Tulsi Path Lab]
+  GW -- broadcast search --> L2[Lab HSPA: Orbit, Kestrel, ...]
   L1 -- on_search --> GW --> EUA
   EUA -- select / init / confirm / status --> L1
   L1 -- on_select / on_init / on_confirm / on_status --> EUA
@@ -35,9 +35,11 @@ flowchart LR
   ADM[District dashboard /admin] -.reads.-> GW
 ```
 
-- **Engine:** `src/lib/uhi/*.ts` holds pure TypeScript for gateway routing, registry, trust score and consent. The API routes and the browser share it. If an API call fails, the browser runs the same engine so the demo never stalls.
+- **Engine:** `src/lib/uhi/*.ts` holds pure, deterministic TypeScript: gateway routing (`gateway.ts`), registry (`registry.ts`), zod request schemas (`schemas.ts`), seeded IDs (`rng.ts`), the order state machine (`machine.ts`), the service-record score (`trust.ts`) and rule-based flags (`flags.ts`). The API routes and the browser share it. If an API call fails, the browser runs the same engine so the demo never stalls.
 - **State:** the API is stateless because serverless instances do not share memory. Each visitor's bookings, consents, records and logs live in `sessionStorage` for that tab (`src/lib/store.ts`).
-- **Stack:** Next.js 16.4.5 (App Router), React 19.3, TypeScript, Tailwind 4, Vitest 5.0.5, Playwright 1.65.1, all pinned. No external keys or services.
+- **Stack:** Next.js 16.4.5 (App Router), React 19.3, TypeScript, Tailwind 4, zod 4.6.7, Vitest 5.0.5, Playwright 1.65.1, all pinned.
+- **API hardening:** 16 KB body cap, zod validation (400 with issue paths only), 404 for unknown actions, 500 with a request id and no stack text. The browser falls back to the local engine only on network errors or 5xx.
+- **Security headers:** Content-Security-Policy (self only; `unsafe-inline` because Next inlines its flight scripts), nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options DENY. No external keys or services.
 
 ## Message flow
 
@@ -54,7 +56,8 @@ Message names come from the UHI core spec, `specification/core.yml` (v0.0.1) in 
 | 7 | `init` / `on_init` | Seeker ↔ lab | no | Slot and fulfillment, then payment terms (simulated UPI `payto` URI) |
 | 8 | `confirm` / `on_confirm` | Seeker ↔ lab | no | Accepted quote and payment reference, then order ID. Rejected if the quote expired or the bill differs |
 | 9 | `status` / `on_status` | Seeker ↔ lab | no | ACCEPTED → SAMPLE_COLLECTED → REPORT_READY |
-| 10 | consent + share | Consent manager → lab → health record | n/a | Not a UHI message. Modelled on ABDM's consent flow, see assumptions |
+| 10 | report link | Lab → patient health record | n/a | Not a UHI message. The lab (health information provider) links the report to the patient's record; no consent prompt for the patient's own record |
+| 11 | consent + access | Doctor → consent manager → record | n/a | Not a UHI message. A doctor (health information user) must hold the patient's active consent; otherwise the request is blocked and logged |
 
 Every message uses the spec's context fields (`domain` `nic2004:85110` as in the spec examples, `country`, `city`, `action`, `core_version` `0.0.1`, `consumer_id/uri`, `provider_id/uri`, `transaction_id`, `message_id`, `timestamp`, `ttl`).
 
@@ -65,7 +68,7 @@ Every message uses the spec's context fields (`domain` `nic2004:85110` as in the
 - **Price gaming:** the lab raises its price after quoting. A confirm after the quote's ttl is rejected (QUOTE_EXPIRED), and a bill above the accepted quote is rejected (PRICE_MISMATCH).
 - **Privacy:** a lab requests a report without consent. The request is blocked and written to the audit log.
 
-## Trust score (our proposal)
+## Service record score (our proposal)
 
 `score = 100 × (0.30·accreditation + 0.30·on-time + 0.25·price adherence + 0.15·(1 − min(complaints per 100 / 5, 1)))`, where accreditation is 1.0 for NABL and 0.6 for registry-verified only.
 
@@ -95,16 +98,20 @@ Every message uses the spec's context fields (`domain` `nic2004:85110` as in the
 4. `nic2004:85110` is used as the domain because it is the value in the spec's examples. We did not confirm the right code for laboratories.
 5. Rejecting a confirm after the quote's `ttl`, or one whose bill differs from the quote, is our proposal. The spec defines `Quotation.ttl` but we did not find a rule saying how it is enforced.
 6. Re-checking the facility registry on every message, not only at onboarding, is our proposal.
-7. Report sharing in the real network would go through ABDM's consent manager and health-information exchange, not through UHI messages. Our consent screen and audit log are a simplified model.
+7. Report sharing in the real network goes through ABDM's consent manager and health-information exchange, not through UHI messages. We model the lab as the provider that links the report, and consent as required when a doctor requests it. The screens are a simplified model of that flow.
 8. The consent screen follows DPDP Act 2023 principles as we understand them (specific purpose, notice, easy withdrawal). We could not re-read the official Act text from our environment, so section references on `/ownership` are marked "not re-read".
 9. The DPDP Rules 2025 notification date and phases come from secondary summaries. The official PDF could not be text-extracted.
-10. The trust score, its weights, priors (85% on-time, 90% price adherence, 80% complaint score, k = 30) and the review guardrail are our proposal and are not validated.
+10. The service record score, its weights, priors (85% on-time, 90% price adherence, 80% complaint score, k = 30) and the review guardrail are our proposal and are not validated.
 11. Dashboard targets (90% completion, 80% report-to-record, 95% price adherence, 85% turnaround, 90% grievances closed in 30 days) are assumed.
 12. Hosted provider apps for small labs, run by states or an empanelled agency, are our proposal.
 13. All roles on `/ownership` for centre, state and district, the grievance ladder and the officer-handover SOP are our proposal unless a source is shown.
-14. Districts (Nagarpur, Vanpur), pincodes (99xxxx), labs, registry IDs (`SIM-HFR-…`), prices, metrics and report values are invented.
+14. Districts (Nagarpur, Vanpur), sectors and blocks, simulated PINs (99xxxx, which fall in a range India Post reserves for army postal use, so no civilian area is meant), labs, registry IDs (`SIM-HFR-…`), prices, metrics and report values are invented. Lab names were chosen to be clearly fictional.
 15. A USSD placeholder code (`*SIM#`) is used. No real short code is implied.
 16. Each browser tab is its own sandbox. Data is not shared between visitors and is lost when the tab closes.
+17. Essential tests at public facilities are shown as free, following the NHM Free Diagnostics Service Initiative. Whether a specific test is on a given state's essential list is an assumption.
+18. Paying at sample collection is the default because many patients in smaller towns pay cash. UPI is shown as an option, simulated.
+19. Rule-based dashboard flags (price more than 25% above the district private median, two or more quote violations in 90 days, licence expiring within 30 days) are our proposal. No AI model is used anywhere.
+20. The server trusts the quote the browser sends back (the API is stateless), so the quote checks show the rule rather than enforce it against a hostile client. A real build keeps quotes server-side and signs messages.
 
 ## Sources
 
@@ -121,6 +128,6 @@ Every message uses the spec's context fields (`domain` `nic2004:85110` as in the
 ```bash
 npm install
 npm run dev            # http://localhost:3000 -> /tour
-npm test               # unit tests: gateway routing, registry filtering, trust score, quotes, consent
-npm run build && npx playwright install chromium && npm run test:e2e   # happy path + fraud, 375px and desktop
+npm test               # 41 unit tests: routing, registry, state machine, consent, flags, seeded IDs, API hardening
+npm run build && npx playwright install chromium && npm run test:e2e   # 28 e2e checks at 375px and 1280px: tour, happy path, all 4 scenarios, consent revoke, languages, large text, assisted, USSD, 14px minimum
 ```

@@ -4,6 +4,16 @@
 // and localities are generic ("Sector 1", "Block A") so no real place is implied.
 import type { District, Lab, Pincode, TestCode } from "./types";
 
+// Licence dates are relative to the day the app runs, so the demo never goes stale
+// (a fixed date would make a "valid" licence expire mid-review).
+const _t = new Date();
+export const SEED_TODAY = new Date(Date.UTC(_t.getUTCFullYear(), _t.getUTCMonth(), _t.getUTCDate())).toISOString().slice(0, 10);
+export function inDays(n: number): string {
+  const d = new Date(SEED_TODAY + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export const TESTS: Record<TestCode, { name: string; short: string }> = {
   CBC: { name: "Complete Blood Count (CBC)", short: "CBC" },
   HBA1C: { name: "HbA1c (3-month blood sugar)", short: "HbA1c" },
@@ -75,7 +85,7 @@ const m = (
 // diagnostics list; each state publishes its own list, so a real test may not be free.
 export const LABS: Lab[] = [
   {
-    id: "lab-sai",
+    id: "lab-tulsi",
     name: "Tulsi Path Lab",
     kind: "small",
     districtId: "nagarpur",
@@ -83,8 +93,8 @@ export const LABS: Lab[] = [
     pincode: "990001",
     x: 0.8,
     y: 0.5,
-    hfr: { id: "SIM-HFR-1001", status: "verified", licenceValidUntil: "2028-03-31" },
-    nabl: true,
+    hfr: { id: "SIM-HFR-1001", status: "verified", licenceValidUntil: inDays(860) },
+    nabl: false,
     homeCollection: true,
     tests: {
       CBC: { price: 250, tatHours: 12 },
@@ -96,7 +106,7 @@ export const LABS: Lab[] = [
     metrics: m(0.95, 0.99, 0.6, 140, 4.4, 120),
   },
   {
-    id: "lab-carelink",
+    id: "lab-orbit",
     name: "Orbit Diagnostics",
     kind: "chain",
     districtId: "nagarpur",
@@ -104,7 +114,7 @@ export const LABS: Lab[] = [
     pincode: "990002",
     x: 4,
     y: 2.5,
-    hfr: { id: "SIM-HFR-1002", status: "verified", licenceValidUntil: "2027-12-31" },
+    hfr: { id: "SIM-HFR-1002", status: "verified", licenceValidUntil: inDays(400) },
     nabl: true,
     homeCollection: true,
     tests: {
@@ -125,7 +135,7 @@ export const LABS: Lab[] = [
     pincode: "990001",
     x: -1,
     y: -1,
-    hfr: { id: "SIM-HFR-1003", status: "verified", licenceValidUntil: "2029-03-31" },
+    hfr: { id: "SIM-HFR-1003", status: "verified", licenceValidUntil: inDays(1200) },
     nabl: false,
     homeCollection: false,
     freeUnderPublicScheme: true,
@@ -139,7 +149,7 @@ export const LABS: Lab[] = [
     metrics: m(0.8, 1.0, 2.0, 1500, 3.8, 400),
   },
   {
-    id: "lab-medline",
+    id: "lab-pinecone",
     name: "Pinecone Path Lab",
     kind: "small",
     districtId: "nagarpur",
@@ -147,7 +157,7 @@ export const LABS: Lab[] = [
     pincode: "990003",
     x: -4.5,
     y: 5.5,
-    hfr: { id: "SIM-HFR-1004", status: "verified", licenceValidUntil: "2027-06-30" },
+    hfr: { id: "SIM-HFR-1004", status: "verified", licenceValidUntil: inDays(220) },
     nabl: false,
     homeCollection: true,
     tests: {
@@ -159,7 +169,7 @@ export const LABS: Lab[] = [
     metrics: m(0.78, 0.9, 3.2, 70, 3.4, 22, 3),
   },
   {
-    id: "lab-sunrise",
+    id: "lab-kestrel",
     name: "Kestrel Labs",
     kind: "chain",
     districtId: "nagarpur",
@@ -167,7 +177,7 @@ export const LABS: Lab[] = [
     pincode: "990004",
     x: 7.5,
     y: -4.5,
-    hfr: { id: "SIM-HFR-1005", status: "verified", licenceValidUntil: "2026-12-15" },
+    hfr: { id: "SIM-HFR-1005", status: "verified", licenceValidUntil: inDays(23) },
     nabl: true,
     homeCollection: true,
     tests: {
@@ -180,7 +190,7 @@ export const LABS: Lab[] = [
     metrics: m(0.88, 0.95, 1.5, 400, 4.0, 310),
   },
   {
-    id: "lab-ankur",
+    id: "lab-sprout",
     name: "Sprout Clinical Lab (new)",
     kind: "small",
     districtId: "nagarpur",
@@ -188,7 +198,7 @@ export const LABS: Lab[] = [
     pincode: "990003",
     x: -5.5,
     y: 6.5,
-    hfr: { id: "SIM-HFR-1008", status: "verified", licenceValidUntil: "2028-11-30" },
+    hfr: { id: "SIM-HFR-1008", status: "verified", licenceValidUntil: inDays(740) },
     nabl: false,
     homeCollection: true,
     tests: {
@@ -199,7 +209,7 @@ export const LABS: Lab[] = [
     metrics: m(1.0, 1.0, 0, 12, 5.0, 8),
   },
   {
-    id: "lab-quick",
+    id: "lab-cheapcheck",
     name: "CheapCheck Diagnostics",
     kind: "small",
     districtId: "nagarpur",
@@ -207,7 +217,7 @@ export const LABS: Lab[] = [
     pincode: "990002",
     x: 4.5,
     y: 3.5,
-    hfr: { id: "SIM-HFR-1006", status: "expired", licenceValidUntil: "2026-08-31" },
+    hfr: { id: "SIM-HFR-1006", status: "expired", licenceValidUntil: inDays(-83) },
     nabl: false,
     homeCollection: true,
     tests: {
@@ -220,7 +230,7 @@ export const LABS: Lab[] = [
     metrics: m(0.6, 0.7, 6, 200, 4.9, 950),
   },
   {
-    id: "lab-newage",
+    id: "lab-ghostline",
     name: "Ghostline Health Lab",
     kind: "small",
     districtId: "nagarpur",
@@ -243,7 +253,7 @@ export const LABS: Lab[] = [
     pincode: "991001",
     x: 0.5,
     y: 0.5,
-    hfr: { id: "SIM-HFR-2001", status: "verified", licenceValidUntil: "2029-03-31" },
+    hfr: { id: "SIM-HFR-2001", status: "verified", licenceValidUntil: inDays(1200) },
     nabl: false,
     homeCollection: false,
     freeUnderPublicScheme: true,
@@ -255,7 +265,7 @@ export const LABS: Lab[] = [
     metrics: m(0.7, 1.0, 3.0, 500, 3.6, 150),
   },
   {
-    id: "lab-gramin",
+    id: "lab-banyan",
     name: "Banyan Rural Path Care",
     kind: "small",
     districtId: "vanpur",
@@ -263,7 +273,7 @@ export const LABS: Lab[] = [
     pincode: "991002",
     x: 11,
     y: 9,
-    hfr: { id: "SIM-HFR-2002", status: "verified", licenceValidUntil: "2027-10-31" },
+    hfr: { id: "SIM-HFR-2002", status: "verified", licenceValidUntil: inDays(340) },
     nabl: false,
     homeCollection: true,
     tests: {
@@ -275,7 +285,7 @@ export const LABS: Lab[] = [
     metrics: m(0.8, 0.9, 2.2, 80, 3.9, 45),
   },
   {
-    id: "lab-villagecare",
+    id: "lab-dustroad",
     name: "Dustroad Collection Point",
     kind: "small",
     districtId: "vanpur",
@@ -283,7 +293,7 @@ export const LABS: Lab[] = [
     pincode: "991001",
     x: 1,
     y: -1,
-    hfr: { id: "SIM-HFR-2003", status: "suspended", licenceValidUntil: "2027-01-31" },
+    hfr: { id: "SIM-HFR-2003", status: "suspended", licenceValidUntil: inDays(70) },
     nabl: false,
     homeCollection: true,
     tests: { CBC: { price: 150, tatHours: 24 }, FBS: { price: 50, tatHours: 12 } },
@@ -291,7 +301,7 @@ export const LABS: Lab[] = [
   },
 ];
 
-export const SMALL_LAB_ID = "lab-sai";
+export const SMALL_LAB_ID = "lab-tulsi";
 
 export function labById(id: string): Lab | undefined {
   return LABS.find((l) => l.id === id);

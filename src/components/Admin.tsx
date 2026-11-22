@@ -19,7 +19,7 @@ const BAND = {
   below: { text: "text-bad", bar: "bg-bad", note: " · below target" },
 } as const;
 const FLAG_KIND: Record<Flag["kind"], string> = {
-  PRICE_SPIKE: "Price spike",
+  PRICE_SPIKE: "Well above district median (informational, no price mandate)",
   REPEAT_VIOLATION: "Repeated quote violations",
   LICENCE_EXPIRING: "Licence expiring",
 };
@@ -174,7 +174,7 @@ function Tile({ label, value }: { label: string; value: string }) {
   );
 }
 
-const TARGET = "lab-medline";
+const TARGET = "lab-pinecone";
 
 function TrustSection() {
   const [fake, setFake] = useState(0);
@@ -191,13 +191,12 @@ function TrustSection() {
         </h2>
         <span className="chip-proposal">our proposal</span>
       </div>
-      <p className="text-base text-muted">Built only from published facts about each lab. Patients see it as &ldquo;Service record&rdquo; on the results list.</p>
+      <p className="text-base text-muted">Built from facts the network itself records about each lab. NABL accreditation is shown as a separate badge, not scored, so free public labs are not ranked down for lacking it. Patients see this as &ldquo;Service record&rdquo; on the results list.</p>
       <p className="overflow-x-auto rounded-control bg-bg p-3 font-mono text-sm">
-        score = 100 × ({WEIGHTS.accreditation} × accreditation + {WEIGHTS.onTime} × on-time reports + {WEIGHTS.price} × price adherence +{" "}
-        {WEIGHTS.complaints} × (1 − complaint rate))
+        score = 100 × ({WEIGHTS.onTime} × on-time reports + {WEIGHTS.price} × price adherence + {WEIGHTS.complaints} × (1 − complaint rate))
       </p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
-        <li>Accreditation: 1.0 if NABL-accredited, 0.6 if only registry-verified. Unverified labs are not scored because they are never listed.</li>
+        <li>Unverified labs are not scored because they are never listed.</li>
         <li>On-time: share of reports delivered within the turnaround the lab promised.</li>
         <li>Price adherence: share of bills that matched the accepted quote.</li>
         <li>Complaint rate: grievances per 100 completed bookings, capped at 5 (five or more scores zero).</li>
@@ -208,7 +207,7 @@ function TrustSection() {
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>It only sees what flows through the network. Complaints made offline, or to the lab directly, are missed.</li>
           <li>On-time is measured against the lab&apos;s own promise, so a lab can pad its turnaround. That is why turnaround is shown beside the score.</li>
-          <li>NABL status is a yes/no proxy. It does not show which tests the accreditation actually covers.</li>
+          <li>Leaving NABL out of the score means a patient has to look at the badge separately. We chose that over ranking public labs last.</li>
           <li>The weights are a judgement call, not fitted to outcomes. They need testing against real district data before use.</li>
           <li>Blending new labs toward the average protects patients but slows new entrants. The provisional tag is there so patients can see why.</li>
         </ul>
@@ -321,7 +320,7 @@ function FlagsPanel({ flags }: { flags: Flag[] }) {
           {flags.map((f) => (
             <li key={f.id} className="space-y-1 p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={f.kind === "LICENCE_EXPIRING" ? "chip-warn" : "chip-bad"}>{FLAG_KIND[f.kind] ?? f.kind}</span>
+                <span className={f.kind === "PRICE_SPIKE" ? "chip-info" : f.kind === "LICENCE_EXPIRING" ? "chip-warn" : "chip-bad"}>{FLAG_KIND[f.kind] ?? f.kind}</span>
                 <span className="font-semibold">{f.labName}</span>
               </div>
               <p className="text-base">{f.detail}</p>

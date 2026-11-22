@@ -1,4 +1,5 @@
 "use client";
+import { istTime } from "@/lib/time";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -247,8 +248,8 @@ export default function Seeker() {
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {(
                         [
-                          ["collection", "Pay at sample collection", "Pay the collector or the lab desk. Nothing is paid now."],
-                          ["upi", "UPI (simulated)", "A mock UPI screen. No money moves and no PIN is asked for."],
+                          ["collection", t.payCollection, t.payCollectionHint],
+                          ["upi", t.payUpi, t.payUpiHint],
                         ] as const
                       ).map(([k, title, hint]) => (
                         <label
@@ -594,7 +595,7 @@ function Results({
           <option value="distance">{t.distance}</option>
           <option value="price">{t.price}</option>
           <option value="tat">{t.tat}</option>
-          <option value="trust">Service record</option>
+          <option value="trust">{t.serviceRecord}</option>
         </select>
       </div>
       <ul className="space-y-3" data-testid="offers">
@@ -626,7 +627,7 @@ function Results({
               </div>
               <div>
                 <dt className="text-subtle">
-                  Service record{" "}
+                  {t.serviceRecord}{" "}
                   <Link href="/admin#trust" className="link">
                     how?
                   </Link>
@@ -800,7 +801,7 @@ function ConsentStep({
         <Row k="What data">
           Your {TESTS[record.test].name} report from order {record.orderId}, linked by {record.labName}. Nothing else.
         </Row>
-        <Row k="Purpose">To review the result and advise you on treatment.</Row>
+        <Row k="Purpose">View your {TESTS[record.test].short} report for a follow-up consultation.</Row>
         <Row k={<label htmlFor="dur">How long</label>}>
           <select id="dur" className="field !mt-0" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={30}>30 days</option>
@@ -840,7 +841,7 @@ function Row({ k, children }: { k: React.ReactNode; children: React.ReactNode })
 
 function RecordStep({ t, pending, linking, onReview, onNew }: { t: T; pending?: HealthRecord; linking: boolean; onReview: () => void; onNew: () => void }) {
   const app = useApp();
-  const otherLab = labById("lab-carelink");
+  const otherLab = labById("lab-orbit");
   return (
     <div className="space-y-6" data-testid="health-record">
       <StepHeading>{t.record}</StepHeading>
@@ -968,7 +969,7 @@ function RecordStep({ t, pending, linking, onReview, onNew }: { t: T; pending?: 
               <li key={a.id} className="py-2">
                 <span className={a.action === "ACCESS_BLOCKED" || a.action === "CONSENT_REVOKED" ? "chip-bad" : "chip-info"}>{a.action}</span>{" "}
                 <time className="text-subtle tabular-nums" dateTime={a.at}>
-                  {a.at.slice(11, 16)}
+                  {istTime(a.at)}
                 </time>{" "}
                 <strong>{a.actor}</strong>: {a.detail}
               </li>

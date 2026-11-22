@@ -1,7 +1,9 @@
-// Lab trust score (0-100). OUR PROPOSAL, not an ABDM or UHI rule.
+// Lab service record score (0-100). OUR PROPOSAL, not an ABDM or UHI rule.
 //
-// score = 100 x (0.30 A + 0.30 T + 0.25 P + 0.15 C)
-//   A = accreditation: 1.0 if NABL-accredited, 0.6 if only registry-verified
+// score = 100 x (0.40 T + 0.35 P + 0.25 C)
+// NABL accreditation is shown as a separate badge and is NOT in the score: most public
+// labs are not NABL-accredited, and a public network should not rank its own free labs
+// last for that reason alone.
 //   T = share of reports delivered within the promised turnaround
 //   P = share of bills that matched the accepted quote
 //   C = 1 - min(complaints per 100 bookings / 5, 1)
@@ -11,35 +13,33 @@
 //   ratings carry at most 10% weight, so buying fake reviews barely moves rank.
 import type { Lab } from "./types";
 
-export const WEIGHTS = { accreditation: 0.3, onTime: 0.3, price: 0.25, complaints: 0.15 };
+export const WEIGHTS = { onTime: 0.4, price: 0.35, complaints: 0.25 };
 export const PRIOR_N = 30;
 export const NETWORK_PRIOR = { onTime: 0.85, price: 0.9, complaints: 0.8 };
 
 export interface TrustBreakdown {
   score: number;
   provisional: boolean;
-  parts: { accreditation: number; onTime: number; price: number; complaints: number };
+  parts: { onTime: number; price: number; complaints: number };
 }
 
 const shrink = (x: number, prior: number, n: number) => (n * x + PRIOR_N * prior) / (n + PRIOR_N);
 
 export function trustScore(lab: Lab): TrustBreakdown {
   const n = lab.metrics.completedBookings90d;
-  const accreditation = lab.nabl ? 1 : 0.6;
   const onTime = shrink(lab.metrics.onTimeRate, NETWORK_PRIOR.onTime, n);
   const price = shrink(lab.metrics.priceAdherence, NETWORK_PRIOR.price, n);
   const complaintsRaw = 1 - Math.min(lab.metrics.complaintsPer100 / 5, 1);
   const complaints = shrink(complaintsRaw, NETWORK_PRIOR.complaints, n);
   const score =
     100 *
-    (WEIGHTS.accreditation * accreditation +
-      WEIGHTS.onTime * onTime +
+    (WEIGHTS.onTime * onTime +
       WEIGHTS.price * price +
       WEIGHTS.complaints * complaints);
   return {
     score: Math.round(score),
     provisional: n < PRIOR_N,
-    parts: { accreditation, onTime, price, complaints },
+    parts: { onTime, price, complaints },
   };
 }
 

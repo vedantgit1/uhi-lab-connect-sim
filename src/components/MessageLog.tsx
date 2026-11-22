@@ -1,4 +1,5 @@
 "use client";
+import { istTime } from "@/lib/time";
 import type { LogEntry } from "@/lib/uhi/types";
 
 const STATUS: Record<LogEntry["status"], { cls: string; label: string }> = {
@@ -22,7 +23,7 @@ export default function MessageLog({ entries, empty, max = 80 }: { entries: LogE
               {e.from} → {e.to}
             </span>
             <time className="ml-auto tabular-nums" dateTime={e.at}>
-              {e.at.slice(11, 19)}
+              {istTime(e.at, true)}
             </time>
           </div>
           <p className="mt-1 text-base text-ink">{e.plain}</p>
