@@ -6,6 +6,7 @@ export type FulfillmentType = "home" | "walkin";
 export type LabKind = "small" | "chain" | "government";
 export type HfrStatus = "verified" | "expired" | "unregistered" | "suspended";
 export type DistrictId = "nagarpur" | "vanpur";
+export type PaymentMode = "collection" | "upi";
 
 export type Action =
   | "search"
@@ -37,6 +38,8 @@ export interface Lab {
   nabl: boolean;
   homeCollection: boolean;
   tests: Partial<Record<TestCode, LabTestOffer>>;
+  /** Public facility: tests are free to the patient (see seed.ts for the assumption). */
+  freeUnderPublicScheme?: boolean;
   metrics: {
     onTimeRate: number; // 0..1, reports delivered within promised turnaround
     priceAdherence: number; // 0..1, bills that matched the accepted quote
@@ -44,6 +47,8 @@ export interface Lab {
     completedBookings90d: number;
     rating: number; // 1..5, ratings linked to completed bookings
     ratingCount: number;
+    /** Quote violations (expired-quote or overbilling rejections) recorded in the last 90 days. */
+    quoteViolations90d: number;
   };
 }
 
@@ -123,6 +128,8 @@ export interface Offer {
 }
 
 export interface Quote {
+  /** Seeded id for this quote. A quote can be confirmed once. */
+  quoteId: string;
   transactionId: string;
   labId: string;
   labName: string;
@@ -152,6 +159,7 @@ export interface Booking {
   slot: string;
   patient: string;
   assistedBy?: string;
+  paymentMode: PaymentMode;
   status: OrderStatus;
   createdAt: string;
   reportFile?: string;
@@ -164,6 +172,8 @@ export interface Consent {
   purpose: string;
   dataType: string;
   orderId?: string;
+  /** The health record this consent covers. */
+  recordId?: string;
   grantedAt: string;
   expiresAt: string;
   status: "active" | "revoked";
@@ -172,6 +182,7 @@ export interface Consent {
 
 export type AuditAction =
   | "SIGN_IN"
+  | "REPORT_LINKED"
   | "ASSISTED_CONSENT"
   | "CONSENT_GRANTED"
   | "CONSENT_DENIED"
@@ -190,11 +201,13 @@ export interface AuditEntry {
 export interface HealthRecord {
   id: string;
   orderId: string;
+  labId?: string;
   labName: string;
   test: TestCode;
   receivedAt: string;
   values: { name: string; value: string; range: string }[];
-  consentId: string;
+  /** Legacy field. The lab links its own report without a consent prompt, so a record has no consent of its own. */
+  consentId?: string;
 }
 
 export type PriceOverrides = Record<string, Partial<Record<TestCode, number>>>;

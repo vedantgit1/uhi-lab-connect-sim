@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
+import Spinner from "@/components/ui/Spinner";
 import { uhi } from "@/lib/client";
 import { addLog, setState, updateBooking, useApp } from "@/lib/store";
 import { SMALL_LAB_ID, TESTS, labById } from "@/lib/uhi/seed";
@@ -10,8 +12,8 @@ const lab = labById(SMALL_LAB_ID)!;
 const nowIso = () => new Date().toISOString();
 
 const DEMO: Booking[] = [
-  { orderId: "SIM-ORD-DEMO01", transactionId: "demo-txn-1", labId: lab.id, labName: lab.name, test: "CBC", price: 250, fulfillment: "walkin", slot: "Today 11:00", patient: "Rahul (synthetic)", status: "CONFIRMED", createdAt: "2026-11-22T03:30:00.000Z" },
-  { orderId: "SIM-ORD-DEMO02", transactionId: "demo-txn-2", labId: lab.id, labName: lab.name, test: "LIPID", price: 520, fulfillment: "home", slot: "Today 7:00–8:00", patient: "Meena (synthetic)", assistedBy: "SIM-ASHA-0388", status: "SAMPLE_COLLECTED", createdAt: "2026-11-22T01:10:00.000Z" },
+  { orderId: "SIM-ORD-DEMO01", transactionId: "demo-txn-1", labId: lab.id, labName: lab.name, test: "CBC", price: 250, fulfillment: "walkin", slot: "Today 11:00", patient: "Rahul (synthetic)", status: "CONFIRMED", paymentMode: "collection", createdAt: "2026-11-22T03:30:00.000Z" },
+  { orderId: "SIM-ORD-DEMO02", transactionId: "demo-txn-2", labId: lab.id, labName: lab.name, test: "LIPID", price: 520, fulfillment: "home", slot: "Today 7:00–8:00", patient: "Meena (synthetic)", assistedBy: "SIM-ASHA-0388", status: "SAMPLE_COLLECTED", paymentMode: "collection", createdAt: "2026-11-22T01:10:00.000Z" },
 ];
 
 const STATUS_CHIP: Record<OrderStatus, string> = {
@@ -46,14 +48,11 @@ export default function SmallLab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="h1">Small-lab console</h1>
-        <p className="muted">
-          {lab.name}, a two-technician lab in {lab.area}. It runs entirely in a phone or desktop browser: no software to install and no API integration.
-          The network would host the provider app (HSPA) for labs like this. Hosting it is our proposal.
-        </p>
-      </div>
-      <div role="tablist" aria-label="Console sections" className="flex flex-wrap gap-2">
+      <PageHeader eyebrow="Provider app (HSPA), hosted" title="Small-lab console">
+        {lab.name}, a two-technician lab in {lab.area}. It runs entirely in a phone or desktop browser: no software to install and no API integration.
+        The network would host the provider app (HSPA) for labs like this. Hosting it is our proposal.
+      </PageHeader>
+      <div role="tablist" aria-label="Console sections" className="grid min-h-11 grid-cols-3 gap-1 rounded-control border border-input bg-surface p-1 sm:inline-grid sm:min-w-[30rem]">
         {(
           [
             ["bookings", `Bookings (${mine.length})`],
@@ -61,27 +60,36 @@ export default function SmallLab() {
             ["join", "How a lab joins"],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} className={tab === k ? "btn" : "btn-secondary"} onClick={() => setTab(k)}>
+          <button
+            key={k}
+            role="tab"
+            type="button"
+            aria-selected={tab === k}
+            className={`min-h-9 rounded-[9px] px-2 text-sm leading-tight font-semibold transition-colors duration-[120ms] ${tab === k ? "bg-primary text-white shadow-sm" : "text-ink hover:bg-bg"}`}
+            onClick={() => setTab(k)}
+          >
             {label}
           </button>
         ))}
       </div>
 
       {tab === "bookings" && (
-        <ul className="space-y-2" data-testid="lab-bookings">
-          {mine.length === 0 && <li className="muted">No bookings yet. Book Sai Pathology Clinic on the Seeker screen.</li>}
+        <ul className="space-y-3" data-testid="lab-bookings">
+          {mine.length === 0 && <li className="muted">No bookings yet. Book {lab.name} on the Book a test screen.</li>}
           {mine.map((b) => (
             <li key={b.orderId} className="card">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold">{TESTS[b.test].short}</span>
                 <span className={STATUS_CHIP[b.status]}>{b.status.replace("_", " ").toLowerCase()}</span>
-                <span className="text-sm text-slate-700">{b.orderId}</span>
+                <span className="font-mono text-sm text-subtle">{b.orderId}</span>
               </div>
-              <p className="mt-1 text-sm">
-                {b.patient} · {b.fulfillment === "home" ? "Home collection" : "Walk-in"} · {b.slot} · ₹{b.price} paid (simulated)
+              <p className="mt-1 text-base">
+                {b.patient} · {b.fulfillment === "home" ? "Home collection" : "Walk-in"} · {b.slot} ·{" "}
+                {b.price === 0 ? "free (public facility)" : b.paymentMode === "upi" ? `₹${b.price} paid by UPI (simulated)` : `₹${b.price} due at collection`}
                 {b.assistedBy && <> · booked by frontline worker {b.assistedBy}</>}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
+                {busy === b.orderId && <Spinner label="Sending update" />}
                 {b.status === "CONFIRMED" && (
                   <>
                     <button type="button" className="btn" disabled={busy === b.orderId} onClick={() => move(b, "ACCEPTED")}>
@@ -118,8 +126,8 @@ export default function SmallLab() {
                 )}
                 {b.status === "REPORT_READY" && (
                   <p className="text-sm">
-                    Report attached ({b.reportFile ?? "file"}). The file stays in this browser. It reaches the patient&apos;s health record only after they
-                    consent.
+                    Report attached ({b.reportFile ?? "file"}). The lab links it to the patient&apos;s health record, where only the patient can see it
+                    until she agrees to share it. The file stays in this browser.
                   </p>
                 )}
               </div>
@@ -197,7 +205,7 @@ function Prices() {
         </thead>
         <tbody>
           {codes.map((c) => (
-            <tr key={c} className="border-t border-slate-200">
+            <tr key={c} className="border-t border-border">
               <td className="py-1">{TESTS[c].short}</td>
               <td className="py-1">{lab.tests[c]!.tatHours} h</td>
               <td className="py-1">
@@ -221,8 +229,8 @@ function Prices() {
       </table>
       <button className="btn">Save prices</button>
       {saved && (
-        <p role="status" className="text-sm text-green-900">
-          Saved. Search again on the Seeker screen to see the new price.
+        <p role="status" className="text-sm font-semibold text-ok">
+          Saved. Search again on the Book a test screen to see the new price.
         </p>
       )}
     </form>

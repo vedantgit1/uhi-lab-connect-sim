@@ -1,5 +1,7 @@
 // Synthetic seed data. Every lab, district, pincode, ID and number here is invented.
 // Pincodes start with 99 so they do not collide with real civilian pincodes.
+// Lab names are deliberately fictional and checked against nothing real; districts
+// and localities are generic ("Sector 1", "Block A") so no real place is implied.
 import type { District, Lab, Pincode, TestCode } from "./types";
 
 export const TESTS: Record<TestCode, { name: string; short: string }> = {
@@ -15,7 +17,7 @@ export const TEST_CODES = Object.keys(TESTS) as TestCode[];
 export const DISTRICTS: Record<string, District> = {
   nagarpur: {
     id: "nagarpur",
-    name: "Nagarpur (urban)",
+    name: "Nagarpur (synthetic, urban)",
     kind: "urban",
     radiusKm: 12,
     stats: {
@@ -31,7 +33,7 @@ export const DISTRICTS: Record<string, District> = {
   },
   vanpur: {
     id: "vanpur",
-    name: "Vanpur (rural)",
+    name: "Vanpur (synthetic, rural)",
     kind: "rural",
     radiusKm: 25,
     stats: {
@@ -48,13 +50,13 @@ export const DISTRICTS: Record<string, District> = {
 };
 
 export const PINCODES: Pincode[] = [
-  { code: "990001", area: "Civil Lines", districtId: "nagarpur", x: 0, y: 0 },
-  { code: "990002", area: "Station Road", districtId: "nagarpur", x: 4, y: 3 },
-  { code: "990003", area: "Gandhi Nagar", districtId: "nagarpur", x: -5, y: 6 },
-  { code: "990004", area: "MIDC Colony", districtId: "nagarpur", x: 8, y: -4 },
+  { code: "990001", area: "Sector 1", districtId: "nagarpur", x: 0, y: 0 },
+  { code: "990002", area: "Sector 2", districtId: "nagarpur", x: 4, y: 3 },
+  { code: "990003", area: "Sector 3", districtId: "nagarpur", x: -5, y: 6 },
+  { code: "990004", area: "Sector 4", districtId: "nagarpur", x: 8, y: -4 },
   { code: "991001", area: "Vanpur Town", districtId: "vanpur", x: 0, y: 0 },
-  { code: "991002", area: "Kherwadi", districtId: "vanpur", x: 12, y: 8 },
-  { code: "991009", area: "Dongri block (no labs yet)", districtId: "vanpur", x: 45, y: 30 },
+  { code: "991002", area: "Block A", districtId: "vanpur", x: 12, y: 8 },
+  { code: "991009", area: "Block D (no labs yet)", districtId: "vanpur", x: 45, y: 30 },
 ];
 
 const m = (
@@ -64,15 +66,20 @@ const m = (
   completedBookings90d: number,
   rating: number,
   ratingCount: number,
-) => ({ onTimeRate, priceAdherence, complaintsPer100, completedBookings90d, rating, ratingCount });
+  quoteViolations90d = 0,
+) => ({ onTimeRate, priceAdherence, complaintsPer100, completedBookings90d, rating, ratingCount, quoteViolations90d });
 
+// Public labs (kind "government") carry price 0 and freeUnderPublicScheme: true.
+// Free diagnostics at public facilities follows the NHM Free Diagnostics Service
+// Initiative. ASSUMPTION: that every test listed here is on the state's essential
+// diagnostics list; each state publishes its own list, so a real test may not be free.
 export const LABS: Lab[] = [
   {
     id: "lab-sai",
-    name: "Sai Pathology Clinic",
+    name: "Tulsi Path Lab",
     kind: "small",
     districtId: "nagarpur",
-    area: "Civil Lines",
+    area: "Sector 1",
     pincode: "990001",
     x: 0.8,
     y: 0.5,
@@ -90,10 +97,10 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-carelink",
-    name: "CareLink Diagnostics",
+    name: "Orbit Diagnostics",
     kind: "chain",
     districtId: "nagarpur",
-    area: "Station Road",
+    area: "Sector 2",
     pincode: "990002",
     x: 4,
     y: 2.5,
@@ -107,35 +114,36 @@ export const LABS: Lab[] = [
       LIPID: { price: 650, tatHours: 8 },
       FBS: { price: 120, tatHours: 4 },
     },
-    metrics: m(0.9, 0.97, 1.2, 900, 4.2, 860),
+    metrics: m(0.9, 0.97, 1.2, 900, 4.2, 860, 1),
   },
   {
     id: "lab-dh",
-    name: "District Hospital Lab, Nagarpur",
+    name: "District Public Health Lab, Nagarpur",
     kind: "government",
     districtId: "nagarpur",
-    area: "Civil Lines",
+    area: "Sector 1",
     pincode: "990001",
     x: -1,
     y: -1,
     hfr: { id: "SIM-HFR-1003", status: "verified", licenceValidUntil: "2029-03-31" },
     nabl: false,
     homeCollection: false,
+    freeUnderPublicScheme: true,
     tests: {
-      CBC: { price: 50, tatHours: 24 },
-      HBA1C: { price: 100, tatHours: 48 },
-      THYROID: { price: 150, tatHours: 48 },
-      LIPID: { price: 100, tatHours: 24 },
-      FBS: { price: 20, tatHours: 12 },
+      CBC: { price: 0, tatHours: 24 },
+      HBA1C: { price: 0, tatHours: 48 },
+      THYROID: { price: 0, tatHours: 48 },
+      LIPID: { price: 0, tatHours: 24 },
+      FBS: { price: 0, tatHours: 12 },
     },
     metrics: m(0.8, 1.0, 2.0, 1500, 3.8, 400),
   },
   {
     id: "lab-medline",
-    name: "Medline Path Lab",
+    name: "Pinecone Path Lab",
     kind: "small",
     districtId: "nagarpur",
-    area: "Gandhi Nagar",
+    area: "Sector 3",
     pincode: "990003",
     x: -4.5,
     y: 5.5,
@@ -148,18 +156,18 @@ export const LABS: Lab[] = [
       THYROID: { price: 450, tatHours: 36 },
       FBS: { price: 80, tatHours: 12 },
     },
-    metrics: m(0.78, 0.9, 3.2, 70, 3.4, 22),
+    metrics: m(0.78, 0.9, 3.2, 70, 3.4, 22, 3),
   },
   {
     id: "lab-sunrise",
-    name: "Sunrise Labs",
+    name: "Kestrel Labs",
     kind: "chain",
     districtId: "nagarpur",
-    area: "MIDC Colony",
+    area: "Sector 4",
     pincode: "990004",
     x: 7.5,
     y: -4.5,
-    hfr: { id: "SIM-HFR-1005", status: "verified", licenceValidUntil: "2027-09-30" },
+    hfr: { id: "SIM-HFR-1005", status: "verified", licenceValidUntil: "2026-12-15" },
     nabl: true,
     homeCollection: true,
     tests: {
@@ -173,10 +181,10 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-ankur",
-    name: "Ankur Clinical Lab (new)",
+    name: "Sprout Clinical Lab (new)",
     kind: "small",
     districtId: "nagarpur",
-    area: "Gandhi Nagar",
+    area: "Sector 3",
     pincode: "990003",
     x: -5.5,
     y: 6.5,
@@ -192,10 +200,10 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-quick",
-    name: "QuickTest Diagnostics",
+    name: "CheapCheck Diagnostics",
     kind: "small",
     districtId: "nagarpur",
-    area: "Station Road",
+    area: "Sector 2",
     pincode: "990002",
     x: 4.5,
     y: 3.5,
@@ -213,10 +221,10 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-newage",
-    name: "NewAge Health Lab",
+    name: "Ghostline Health Lab",
     kind: "small",
     districtId: "nagarpur",
-    area: "MIDC Colony",
+    area: "Sector 4",
     pincode: "990004",
     x: 8.2,
     y: -3.2,
@@ -228,7 +236,7 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-vdh",
-    name: "Sub-District Hospital Lab, Vanpur",
+    name: "Sub-District Public Health Lab, Vanpur",
     kind: "government",
     districtId: "vanpur",
     area: "Vanpur Town",
@@ -238,19 +246,20 @@ export const LABS: Lab[] = [
     hfr: { id: "SIM-HFR-2001", status: "verified", licenceValidUntil: "2029-03-31" },
     nabl: false,
     homeCollection: false,
+    freeUnderPublicScheme: true,
     tests: {
-      CBC: { price: 40, tatHours: 48 },
-      HBA1C: { price: 80, tatHours: 72 },
-      FBS: { price: 20, tatHours: 24 },
+      CBC: { price: 0, tatHours: 48 },
+      HBA1C: { price: 0, tatHours: 72 },
+      FBS: { price: 0, tatHours: 24 },
     },
     metrics: m(0.7, 1.0, 3.0, 500, 3.6, 150),
   },
   {
     id: "lab-gramin",
-    name: "Gramin Path Care",
+    name: "Banyan Rural Path Care",
     kind: "small",
     districtId: "vanpur",
-    area: "Kherwadi",
+    area: "Block A",
     pincode: "991002",
     x: 11,
     y: 9,
@@ -267,7 +276,7 @@ export const LABS: Lab[] = [
   },
   {
     id: "lab-villagecare",
-    name: "Village Care Collection Point",
+    name: "Dustroad Collection Point",
     kind: "small",
     districtId: "vanpur",
     area: "Vanpur Town",
@@ -293,3 +302,6 @@ export function pincodeInfo(code: string): Pincode | undefined {
 }
 
 export const DEMO_USER = { abha: "demo.user@sim", name: "Demo Patient (synthetic)" };
+
+/** The health information user (HIU) in the consent demo: a doctor asking to see the patient's report. */
+export const DOCTOR = { id: "doc-sim-01", name: "Dr. Meera Iyer (synthetic), Sector 2 Health Centre" };

@@ -1,8 +1,5 @@
-import { Fraunces } from "next/font/google";
 import Home from "@/components/Home";
 import Tour from "@/components/Tour";
-
-const display = Fraunces({ subsets: ["latin"], weight: ["600"], style: ["normal", "italic"], display: "swap", variable: "--font-display" });
 
 export const metadata = {
   title: { absolute: "UHI Lab Connect · book any verified lab over India's open health network (simulation)" },
@@ -12,11 +9,8 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <div className={display.variable}>
-      <Home />
-      <div className="mx-auto max-w-5xl">
-        <Tour />
-      </div>
-    </div>
+    <Home>
+      <Tour />
+    </Home>
   );
 }

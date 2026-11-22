@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { confirm, grantConsent, requestAccess, revokeConsent, runScenario, search, select } from "../src/lib/uhi/gateway";
+import { confirm, grantConsent, linkReport, requestAccess, revokeConsent, runScenario, search, select, status } from "../src/lib/uhi/gateway";
 import { checkRegistry, verifiedLabs } from "../src/lib/uhi/registry";
-import { LABS, labById } from "../src/lib/uhi/seed";
+import { DOCTOR, LABS, labById } from "../src/lib/uhi/seed";
 import { guardedScore, naiveScore, rankLabs, trustScore } from "../src/lib/uhi/trust";
 
 const NOW = "2026-11-22T06:00:00.000Z";
@@ -47,7 +47,7 @@ describe("gateway routing", () => {
   it("sends select directly to the provider, not through the gateway", () => {
     const s = select({ transactionId: "t1", labId: "lab-sai", test: "HBA1C", now: NOW });
     expect(s.log[0].action).toBe("select");
-    expect(s.log[0].to).toBe("Sai Pathology Clinic");
+    expect(s.log[0].to).toBe("Tulsi Path Lab");
     expect(s.log.every((e) => e.to !== "UHI Gateway")).toBe(true);
     expect(s.quote!.ttl).toBe("PT15M");
   });
@@ -79,10 +79,15 @@ describe("gateway routing", () => {
 describe("consent", () => {
   it("blocks access without consent and after revocation", () => {
     const q = select({ transactionId: "t3", labId: "lab-sai", test: "HBA1C", now: NOW }).quote!;
-    const b = confirm({ quote: q, slot: "x", fulfillment: "home", patient: "p", now: NOW }).booking!;
-    const g = grantConsent({ booking: b, durationDays: 30, now: NOW });
+    let b = confirm({ quote: q, slot: "x", fulfillment: "home", patient: "p", now: NOW }).booking!;
+    for (const next of ["ACCEPTED", "SAMPLE_COLLECTED", "REPORT_READY"] as const) {
+      expect(status({ booking: b, next, now: NOW })[0].status).toBe("ok");
+      b = { ...b, status: next };
+    }
+    const { record } = linkReport({ booking: b, now: NOW });
+    const g = grantConsent({ record, requesterId: DOCTOR.id, requesterName: DOCTOR.name, durationDays: 30, now: NOW });
     const ask = (consents = [g.consent]) =>
-      requestAccess({ requesterId: "lab-sai", requesterName: "Sai", dataType: "DiagnosticReport", consents, now: NOW }).allowed;
+      requestAccess({ requesterId: DOCTOR.id, requesterName: DOCTOR.name, dataType: "DiagnosticReport", consents, now: NOW }).allowed;
     expect(ask()).toBe(true);
     expect(ask([revokeConsent(g.consent, NOW).consent])).toBe(false);
     expect(requestAccess({ requesterId: "lab-carelink", requesterName: "C", dataType: "DiagnosticReport", consents: [g.consent], now: NOW }).allowed).toBe(false);

@@ -1,3 +1,5 @@
+import PageHeader from "@/components/ui/PageHeader";
+
 export const metadata = { title: "Ownership and accountability" };
 
 type Kind = "read" | "unread" | "proposal";
@@ -80,23 +82,22 @@ const KIND: Record<Kind, { cls: string; label: string }> = {
 
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="h1">Who runs it, who answers for it</h1>
-        <p className="muted">
+    <div className="space-y-5">
+      <PageHeader eyebrow="Governance" title="Who runs it, who answers for it">
+        <p className="leading-[1.6]">
           Every line carries a tag. <span className="chip-ok">Source (read)</span> means we read the linked source while building this.{" "}
           <span className="chip-warn">Source not re-read</span> means we link the official text but could not open it from our environment.{" "}
           <span className="chip-proposal">our proposal</span> means it is our design, not an existing rule.
         </p>
-      </div>
+      </PageHeader>
       {SECTIONS.map((s) => (
         <section key={s.title} className="card" aria-labelledby={s.title}>
           <h2 id={s.title} className="h2">
             {s.title}
           </h2>
-          <ul className="mt-2 space-y-3">
+          <ul className="prose-measure mt-3 space-y-4">
             {s.claims.map((c) => (
-              <li key={c.text} className="text-sm">
+              <li key={c.text} className="text-base">
                 <span className={`${KIND[c.kind].cls} mr-2`}>{KIND[c.kind].label}</span>
                 {c.text}
                 {c.source && (
@@ -107,7 +108,7 @@ export default function Page() {
                     </a>
                   </>
                 )}
-                {c.note && <span className="mt-0.5 block text-xs text-slate-700">{c.note}</span>}
+                {c.note && <span className="mt-1 block text-sm text-subtle">{c.note}</span>}
               </li>
             ))}
           </ul>

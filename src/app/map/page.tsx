@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageHeader from "@/components/ui/PageHeader";
 
 export const metadata = { title: "Deck map" };
 
@@ -9,7 +10,7 @@ const SLIDES: { n: number; title: string; points: { claim: string; screens: [str
     points: [
       {
         claim: "The same test costs very different amounts across labs, and patients cannot compare them.",
-        screens: [["/seeker", "Seeker: HbA1c ranges from ₹100 (government) to ₹550 (chain) near 990001, all on one screen"]],
+        screens: [["/seeker", "Seeker: HbA1c ranges from free (public lab) to ₹550 (chain) near 990001, all on one screen"]],
       },
       {
         claim: "Unlicensed or lapsed labs compete on price.",
@@ -73,21 +74,20 @@ const SLIDES: { n: number; title: string; points: { claim: string; screens: [str
 
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="h1">Deck map</h1>
-        <p className="muted">Which screen demonstrates each slide of the three-slide brief.</p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader eyebrow="For reviewers" title="Deck map">
+        Which screen demonstrates each slide of the three-slide brief.
+      </PageHeader>
       {SLIDES.map((s) => (
         <section key={s.n} className="card" aria-labelledby={`slide-${s.n}`}>
           <h2 id={`slide-${s.n}`} className="h2">
             Slide {s.n}: {s.title}
           </h2>
-          <ul className="mt-2 space-y-3">
+          <ul className="prose-measure mt-3 space-y-4">
             {s.points.map((p) => (
               <li key={p.claim}>
                 <p className="font-semibold">{p.claim}</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-base">
                   {p.screens.map(([href, label]) => (
                     <li key={label}>
                       <Link className="link" href={href}>

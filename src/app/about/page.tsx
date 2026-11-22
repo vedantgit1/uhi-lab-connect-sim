@@ -1,9 +1,12 @@
+import PageHeader from "@/components/ui/PageHeader";
+
 export const metadata = { title: "Why it is built this way" };
 
 export default function Page() {
   return (
-    <article className="max-w-2xl space-y-4">
-      <h1 className="h1">Why it is built this way</h1>
+    <article>
+      <PageHeader eyebrow="About" title="Why it is built this way" />
+      <div className="prose-measure space-y-5 text-base text-ink sm:text-lg">
       <p>
         The point of UHI is that the app a patient uses does not have to own the labs it shows. So the prototype keeps the two sides apart. One
         seeker app sends a single search to a gateway, the gateway passes it on, and every later step goes straight to the lab the patient picked. That
@@ -22,6 +25,7 @@ export default function Page() {
         limits next to the formula. People treat a number on a screen as settled fact, and this one is a guess that needs real district data before
         anyone relies on it.
       </p>
+      </div>
     </article>
   );
 }

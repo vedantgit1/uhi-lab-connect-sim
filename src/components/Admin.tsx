@@ -1,13 +1,28 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Callout from "@/components/ui/Callout";
+import PageHeader from "@/components/ui/PageHeader";
 import { useApp } from "@/lib/store";
+import { computeFlags, type Flag } from "@/lib/uhi/flags";
 import { checkRegistry } from "@/lib/uhi/registry";
-import { DISTRICTS, LABS } from "@/lib/uhi/seed";
+import { DISTRICTS, LABS, pincodeInfo } from "@/lib/uhi/seed";
 import { PRIOR_N, WEIGHTS, guardedScore, naiveScore, rankLabs, trustScore } from "@/lib/uhi/trust";
 import type { DistrictId } from "@/lib/uhi/types";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const IDS: DistrictId[] = ["nagarpur", "vanpur"];
+// Green at or above target, amber within 10 points below it, red further below.
+const band = (v: number, target: number) => (v >= target ? "ok" : v >= target - 0.1 ? "near" : "below");
+const BAND = {
+  ok: { text: "text-ok", bar: "bg-primary", note: "" },
+  near: { text: "text-warn", bar: "bg-accent", note: " · just below target" },
+  below: { text: "text-bad", bar: "bg-bad", note: " · below target" },
+} as const;
+const FLAG_KIND: Record<Flag["kind"], string> = {
+  PRICE_SPIKE: "Price spike",
+  REPEAT_VIOLATION: "Repeated quote violations",
+  LICENCE_EXPIRING: "Licence expiring",
+};
 
 export default function Admin() {
   const app = useApp();
@@ -39,13 +54,14 @@ export default function Admin() {
   });
 
   const sessionBookings = app.bookings.filter((b) => !b.orderId.includes("DEMO")).length;
+  const flags = useMemo(() => computeFlags(new Date(), { log: app.log, priceOverrides: app.priceOverrides }), [app.log, app.priceOverrides]);
+  const gap = pincodeInfo("991009");
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="h1">District dashboard</h1>
-        <p className="muted">One page for a district officer: is the network live, used and behaving? All numbers are synthetic (last 90 days).</p>
-      </div>
+      <PageHeader eyebrow="District officer" title="District dashboard">
+        One page for a district officer: is the network live, used and behaving? All numbers are synthetic (last 90 days).
+      </PageHeader>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="district" className="label">
           District
@@ -68,31 +84,39 @@ export default function Admin() {
               <Tile label="Searches" value={r.searches.toLocaleString("en-IN")} />
               <Tile label="Bookings" value={r.bookings.toLocaleString("en-IN")} />
             </dl>
-            <ul className="space-y-2">
-              {r.rates.map((x) => (
-                <li key={x.label}>
-                  <div className="flex justify-between gap-2 text-sm">
-                    <span>{x.label}</span>
-                    <span className={`font-bold tabular-nums ${x.v < x.target ? "text-red-800" : "text-green-900"}`}>{pct(x.v)}</span>
-                  </div>
-                  <div className="relative mt-1 h-3 rounded bg-slate-200" aria-hidden="true">
-                    <div className={`h-3 rounded ${x.v < x.target ? "bg-red-700" : "bg-teal-700"}`} style={{ width: pct(Math.min(x.v, 1)) }} />
-                    <div className="absolute top-[-3px] h-[18px] w-0.5 bg-slate-900" style={{ left: pct(x.target) }} />
-                  </div>
-                  <p className="text-xs text-slate-700">
-                    Target {pct(x.target)} (assumed){x.v < x.target ? " · below target" : ""}
-                  </p>
-                </li>
-              ))}
+            <ul className="space-y-3">
+              {r.rates.map((x) => {
+                const b = BAND[band(x.v, x.target)];
+                return (
+                  <li key={x.label}>
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span>{x.label}</span>
+                      <span className={`font-bold tabular-nums ${b.text}`}>{pct(x.v)}</span>
+                    </div>
+                    <div className="relative mt-1 h-3 rounded-full bg-border" aria-hidden="true">
+                      <div className={`h-3 rounded-full ${b.bar}`} style={{ width: pct(Math.min(x.v, 1)) }} />
+                      <div className="absolute top-[-3px] h-[18px] w-0.5 bg-ink" style={{ left: pct(x.target) }} />
+                    </div>
+                    <p className="text-sm text-subtle">
+                      Target {pct(x.target)} (assumed){b.note}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
-            {r.id === "vanpur" && (
-              <p className="rounded bg-amber-50 p-2 text-sm">
-                Coverage gap: Dongri block (991009) has no verified lab within 25 km. Bookings there go through frontline workers.
-              </p>
+            {r.id === "vanpur" && gap && (
+              <Callout tone="warn">
+                Coverage gap: {gap.area.replace(/\s*\(.*\)$/, "")} ({gap.code}) has no verified lab within 25 km. Bookings there go through frontline
+                workers.
+              </Callout>
             )}
           </section>
         ))}
       </div>
+
+      <Legend />
+
+      <FlagsPanel flags={flags} />
 
       <section className="card text-sm" aria-label="This session">
         <h2 className="h2">This browser session</h2>
@@ -108,12 +132,12 @@ export default function Admin() {
         </h2>
         <table className="mt-2 w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-300">
+            <tr className="border-b border-input text-subtle">
               <th className="py-1">Lab</th>
               <th className="hidden sm:table-cell">Type</th>
               <th className="hidden sm:table-cell">District</th>
               <th>Registry</th>
-              <th>Trust</th>
+              <th>Service record</th>
             </tr>
           </thead>
           <tbody>
@@ -121,7 +145,7 @@ export default function Admin() {
               const ok = checkRegistry(l, now).ok;
               const t = trustScore(l);
               return (
-                <tr key={l.id} className="border-b border-slate-200">
+                <tr key={l.id} className="border-b border-border">
                   <td className="py-1.5 font-semibold">{l.name}</td>
                   <td className="hidden sm:table-cell">{l.kind}</td>
                   <td className="hidden sm:table-cell">{DISTRICTS[l.districtId].name.split(" ")[0]}</td>
@@ -143,8 +167,8 @@ export default function Admin() {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-slate-100 p-2">
-      <dt className="text-xs text-slate-700">{label}</dt>
+    <div className="rounded-control bg-bg p-2">
+      <dt className="text-sm leading-tight text-subtle">{label}</dt>
       <dd className="text-xl font-bold tabular-nums">{value}</dd>
     </div>
   );
@@ -163,11 +187,12 @@ function TrustSection() {
     <section id="trust" className="card space-y-3" aria-labelledby="trust-h">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="trust-h" className="h2">
-          Lab trust score
+          Service record score (our proposal)
         </h2>
         <span className="chip-proposal">our proposal</span>
       </div>
-      <p className="rounded-lg bg-slate-100 p-3 font-mono text-sm">
+      <p className="text-base text-muted">Built only from published facts about each lab. Patients see it as &ldquo;Service record&rdquo; on the results list.</p>
+      <p className="overflow-x-auto rounded-control bg-bg p-3 font-mono text-sm">
         score = 100 × ({WEIGHTS.accreditation} × accreditation + {WEIGHTS.onTime} × on-time reports + {WEIGHTS.price} × price adherence +{" "}
         {WEIGHTS.complaints} × (1 − complaint rate))
       </p>
@@ -179,7 +204,7 @@ function TrustSection() {
         <li>Guardrail: labs with fewer than {PRIOR_N} completed bookings are blended toward network averages and marked provisional.</li>
       </ul>
       <details className="text-sm">
-        <summary className="cursor-pointer font-semibold text-blue-800">Limits of this score</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-link">Limits of this score</summary>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>It only sees what flows through the network. Complaints made offline, or to the lab directly, are missed.</li>
           <li>On-time is measured against the lab&apos;s own promise, so a lab can pad its turnaround. That is why turnaround is shown beside the score.</li>
@@ -189,8 +214,8 @@ function TrustSection() {
         </ul>
       </details>
 
-      <div className="rounded-lg border-2 border-violet-200 p-3">
-        <h3 className="font-bold">Test it: {target.name} buys fake 5-star reviews</h3>
+      <GamingTest>
+        <h3 className="sr-only">Test it: {target.name} buys fake 5-star reviews</h3>
         <label htmlFor="fake" className="label mt-2">
           Fake reviews added: <span className="tabular-nums">{fake}</span>
         </label>
@@ -202,7 +227,7 @@ function TrustSection() {
           step={20}
           value={fake}
           onChange={(e) => setFake(Number(e.target.value))}
-          className="mt-1 w-full accent-violet-800"
+          className="mt-1 h-11 w-full accent-proposal"
         />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <RankList title="Naive ranking: 60% star rating, every review counts" rows={naive} />
@@ -214,7 +239,7 @@ function TrustSection() {
           reviews have no matching transaction in the gateway log, so they are dropped. The naive list also puts the new lab with 8 perfect reviews near
           the top, which the guarded list avoids.
         </p>
-      </div>
+      </GamingTest>
     </section>
   );
 }
@@ -225,7 +250,7 @@ function RankList({ title, rows }: { title: string; rows: ReturnType<typeof rank
       <h4 className="text-sm font-semibold">{title}</h4>
       <ol className="mt-1 space-y-1 text-sm">
         {rows.map((r) => (
-          <li key={r.lab.id} className={`flex justify-between rounded px-2 py-1 ${r.lab.id === TARGET ? "bg-violet-100 font-bold text-violet-950" : "bg-slate-50"}`}>
+          <li key={r.lab.id} className={`flex justify-between gap-2 rounded-md px-2 py-1 ${r.lab.id === TARGET ? "bg-proposal-tint font-bold text-proposal" : "bg-bg"}`}>
             <span>
               #{r.rank} {r.lab.name}
             </span>
@@ -234,5 +259,79 @@ function RankList({ title, rows }: { title: string; rows: ReturnType<typeof rank
         ))}
       </ol>
     </div>
+  );
+}
+
+// The gaming test is long; it starts open on desktop (or when linked to with #trust), closed on phones.
+function GamingTest({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (window.matchMedia("(min-width: 768px)").matches || window.location.hash === "#trust") setOpen(true);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-control border border-proposal/30 bg-surface">
+      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-bold">Test it: a lab buys fake 5-star reviews</summary>
+      <div className="border-t border-proposal/20 p-3">{children}</div>
+    </details>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted" aria-label="How to read the bars">
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className="relative inline-block h-3 w-6 rounded-full bg-border">
+          <span className="absolute top-[-3px] left-1/2 h-[18px] w-0.5 bg-ink" />
+        </span>
+        Black line: target
+      </span>
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className="inline-block h-3 w-6 rounded-full bg-primary" /> At or above target
+      </span>
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className="inline-block h-3 w-6 rounded-full bg-accent" /> Within 10 points
+      </span>
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className="inline-block h-3 w-6 rounded-full bg-bad" /> More than 10 points below
+      </span>
+    </div>
+  );
+}
+
+function FlagsPanel({ flags }: { flags: Flag[] }) {
+  return (
+    <section className="card space-y-3" aria-labelledby="flags-h">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="flags-h" className="h2">
+          Flags for review
+        </h2>
+        <span className="chip-info tabular-nums">{flags.length}</span>
+        <span className="chip-proposal">our proposal · rule-based, no AI</span>
+      </div>
+      <p className="text-base text-muted">
+        Each flag comes from a fixed rule, shown with it. A flag asks the officer to look; it does not act on its own.
+      </p>
+      {flags.length === 0 ? (
+        <p className="muted">No flags right now.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-control border border-border">
+          {flags.map((f) => (
+            <li key={f.id} className="space-y-1 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={f.kind === "LICENCE_EXPIRING" ? "chip-warn" : "chip-bad"}>{FLAG_KIND[f.kind] ?? f.kind}</span>
+                <span className="font-semibold">{f.labName}</span>
+              </div>
+              <p className="text-base">{f.detail}</p>
+              <p className="text-sm text-subtle">
+                <span className="font-semibold">Rule:</span> {f.rule}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -37,7 +37,7 @@ test("happy path: book an HbA1c test and receive the report in the health record
   await page.getByTestId("signin-btn").click();
   await page.getByTestId("search-btn").click();
   await expect(page.getByTestId("offers")).toBeVisible();
-  await expect(page.getByTestId("offers")).not.toContainText("QuickTest");
+  await expect(page.getByTestId("offers")).not.toContainText("CheapCheck");
   await page.getByTestId("choose-lab-sai").click();
   await page.getByTestId("to-pay-btn").click();
   await page.getByTestId("pay-btn").click();
@@ -61,6 +61,6 @@ test("fraud scenario: an expired-licence lab is filtered by the registry", async
   await page.getByTestId("scenario-fraud").click();
   await expect(page.getByTestId("scenario-outcome")).toContainText("Blocked");
   await expect(page.getByTestId("scenario-result")).toContainText("Guardrail held");
-  await expect(page.getByText(/QuickTest Diagnostics failed: Licence expired/).first()).toBeVisible();
+  await expect(page.getByText(/CheapCheck Diagnostics failed: Licence expired/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
